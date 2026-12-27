@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileSearch, Sparkles, Upload } from "lucide-react";
+import { FileSearch, Upload } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 /** Единое пустое состояние для страниц приложения, когда активного аудита нет. */
@@ -21,7 +21,6 @@ export function NoAuditState({
         actions={
           <>
             <Link href="/app/import" className="btn btn-primary btn-lg">
-              <Sparkles size={17} aria-hidden="true" />
               Открыть демо-аудит
             </Link>
             <Link href="/app/import" className="btn btn-outline btn-lg">

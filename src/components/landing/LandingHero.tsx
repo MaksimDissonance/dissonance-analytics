@@ -6,7 +6,6 @@ import {
   Percent,
   ScanSearch,
   ShieldCheck,
-  Sparkles,
   TrendingDown,
   Warehouse,
 } from "lucide-react";
@@ -37,10 +36,7 @@ export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
         />
 
         <div className="relative z-10 min-w-0">
-          <span className="chip chip-accent">
-            <Sparkles size={14} aria-hidden="true" />
-            Аудит прибыльности SKU
-          </span>
+          <span className="chip chip-accent">Аудит прибыльности SKU</span>
           <h1 id="landing-title" className="hero-title mt-4 text-ink sm:mt-5">
             Где <span className="text-accent">деньги</span> в ассортименте?
           </h1>

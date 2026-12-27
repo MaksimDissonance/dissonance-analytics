@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileSearch, Sparkles, Upload } from "lucide-react";
+import { FileSearch, Upload } from "lucide-react";
 import { readCurrentAudit } from "@/lib/audit-store";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { HeroSummary } from "@/components/overview/HeroSummary";
@@ -31,7 +31,6 @@ export default async function OverviewPage() {
           actions={
             <>
               <Link href="/app/import" className="btn btn-primary btn-lg">
-                <Sparkles size={17} aria-hidden="true" />
                 Открыть демо-аудит
               </Link>
               <Link href="/app/import" className="btn btn-outline btn-lg">

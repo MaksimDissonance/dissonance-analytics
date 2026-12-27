@@ -7,7 +7,6 @@ import {
   Percent,
   ScanSearch,
   ShieldCheck,
-  Sparkles,
   TrendingDown,
   Warehouse,
 } from "lucide-react";
@@ -71,10 +70,7 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
 
       <div className="relative z-10 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="chip chip-accent">
-            <Sparkles size={14} aria-hidden="true" />
-            Аудит · {meta.period}
-          </span>
+          <span className="chip chip-accent">Аудит · {meta.period}</span>
           <span className="chip chip-outline lg:hidden">
             <Building2 size={13} aria-hidden="true" />
             {meta.company}

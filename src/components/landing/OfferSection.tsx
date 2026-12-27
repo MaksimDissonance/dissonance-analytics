@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 
 const INCLUDED = [
   "Аудит до 2 000 SKU по выгрузке из 1С",
@@ -34,10 +34,7 @@ export function OfferSection() {
 
         <div className="relative z-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-center lg:gap-12">
           <div className="min-w-0">
-            <span className="chip bg-white/10 text-[#dbe6ff]">
-              <Sparkles size={14} aria-hidden="true" />
-              Пилот · 3 недели
-            </span>
+            <span className="chip bg-white/10 text-[#dbe6ff]">Пилот · 3 недели</span>
             <h2
               id="offer-title"
               className="mt-4 text-3xl leading-[1.06] text-white sm:text-4xl lg:text-[2.75rem]"
