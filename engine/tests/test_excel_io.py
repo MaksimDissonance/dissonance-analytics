@@ -150,6 +150,17 @@ def test_template_has_required_sheets_columns_and_formatting(template: Path):
     assert "storage_m2" in instruction
     assert "Пример" in instruction or "пример" in instruction
 
+    # Пользовательские пояснения — простым языком; технические имена колонок остаются.
+    lowered = instruction.lower()
+    assert "аудит" not in lowered
+    assert "драйвер" not in lowered
+    assert "маржинальн" not in lowered
+    assert "полная маржа" not in lowered
+    assert "вклад" not in lowered
+    assert "SKU" not in instruction  # допустима только колонка sku в нижнем регистре
+    assert "sku" in instruction and "driver" in instruction
+    assert "area_days" in instruction and "pick_pack_min" in instruction and "unallocated" in instruction
+
 
 # ---------------------------------------------------------------------------
 # Чтение и расчёт
@@ -235,7 +246,7 @@ def test_template_reads_and_calculates_exact_numbers(template: Path):
     assert action["priority"] == 1
     assert action["effect"] == 1800
     assert action["skuIds"] == ["SKU-002"]
-    assert action["effectLabel"] == "+1,8 тыс. ₽ к полной прибыли за период"
+    assert action["effectLabel"] == "+1,8 тыс. ₽ к прибыли после склада и постоянных зарплат за период"
 
     json.dumps(audit, allow_nan=False)
 
@@ -340,7 +351,7 @@ def test_sales_row_with_any_data_but_empty_sku_is_error(template: Path, tmp_path
     assert "Продажи" in message
     assert "строка 4" in message
     assert "sku" in message
-    assert "не заполнен код SKU" in message
+    assert "не заполнен код товара" in message
 
 
 @pytest.mark.parametrize(
@@ -367,7 +378,7 @@ def test_expense_row_with_any_data_but_empty_pool_is_error(template: Path, tmp_p
     assert "Расходы" in message
     assert "строка 5" in message
     assert "pool" in message
-    assert "не заполнен код пула" in message
+    assert "не заполнен код группы расходов" in message
 
 
 def test_fully_empty_rows_in_expenses_are_skipped(template: Path, tmp_path: Path):
@@ -743,6 +754,7 @@ def test_duplicate_sku_and_pool_errors(template: Path, tmp_path: Path):
         read_workbook(path)
     message = error_text(exc)
     assert "SKU-001" in message and "строка 3" in message and "строке 2" in message
+    assert "указан дважды" in message
 
     def dup_pool(wb):
         ws = wb["Расходы"]

@@ -7,7 +7,15 @@ import math
 
 import pytest
 
-from engine.calc import calculate_audit, classify_status
+from engine.calc import (
+    calculate_audit,
+    classify_status,
+    items_count,
+    items_count_genitive,
+    items_dative,
+    items_genitive,
+    items_nominative,
+)
 from engine.models import AuditInput, CostPoolInput, SalesRow, ValidationError
 
 
@@ -247,7 +255,7 @@ def test_two_sku_dataset_exact_calculation():
     assert a["statusLabel"] == "Стабильный"
     assert a["revenueShare"] == pytest.approx(0.625, abs=1e-9)
     assert a["profitShare"] == 1.0
-    assert a["topDriver"] == {"key": "cogs", "label": "Себестоимость", "amount": 60000, "shareOfRevenue": 0.6}
+    assert a["topDriver"] == {"key": "cogs", "label": "Закупка", "amount": 60000, "shareOfRevenue": 0.6}
     assert a["returnRate"] == pytest.approx(10 / 110, abs=1e-6)
     assert a["unitPrice"] == pytest.approx(1000.0, abs=0.01)
     assert a["unitFullCost"] == pytest.approx(854.0, abs=0.01)
@@ -255,7 +263,7 @@ def test_two_sku_dataset_exact_calculation():
     assert a["priceLiftToBreakeven"] == 0
     assert a["dataQuality"] == "факт"
     assert a["qualityEstimated"] is False
-    assert a["actionTitle"] == "Сохранять и контролировать маржу"
+    assert a["actionTitle"] == "Сохранять и контролировать прибыль"
     assert a["actionType"] == "keep"
     assert a["actionEffect"] == 0
     assert a["packagingCost"] == 2000
@@ -297,8 +305,8 @@ def test_two_sku_dataset_exact_calculation():
     assert b["actionEffect"] == 100
 
     # --- инсайты ---
-    assert "Себестоимость" in a["insight"] and "60%" in a["insight"]
-    assert "полная маржа 14,6%" in a["insight"] and "14 600 ₽" in a["insight"]
+    assert "Закупка" in a["insight"] and "60%" in a["insight"]
+    assert "остаётся 14,6% выручки" in a["insight"] and "14 600 ₽" in a["insight"]
     assert "70%" in b["insight"] and "в минус на 100 ₽" in b["insight"]
 
 
@@ -336,7 +344,7 @@ def test_two_sku_dataset_summary_and_pools():
     assert warehouse["amount"] == 10000
     assert warehouse["allocated"] == 10000
     assert warehouse["driver"] == "area_days"
-    assert warehouse["driverLabel"] == "Площадь × дни запаса"
+    assert warehouse["driverLabel"] == "Площадь × дни хранения"
     assert warehouse["basis"] == "факт"
     assert warehouse["method"]
 
@@ -348,7 +356,7 @@ def test_two_sku_dataset_summary_and_pools():
 
     admin = pools["admin_it"]
     assert admin["driver"] == "unallocated"
-    assert admin["driverLabel"] == "Не распределяется"
+    assert admin["driverLabel"] == "Не распределяется на товары"
     assert admin["allocated"] == 0
     assert admin["basis"] == "политика"
     assert admin["amount"] == 2000
@@ -368,20 +376,20 @@ def test_two_sku_dataset_actions():
     price, logistics = actions
 
     assert price["id"] == "price-risk-zone"
-    assert price["title"] == "Поднять цену для 1 SKU из зоны риска"
+    assert price["title"] == "Поднять цену для 1 товара из зоны риска"
     assert price["effect"] == 100
-    assert price["effectLabel"] == "+100 ₽ к полной прибыли за период"
+    assert price["effectLabel"] == "+100 ₽ к прибыли после склада и постоянных зарплат за период"
     assert price["owner"] == "Коммерческий директор"
     assert price["confidence"] == "средняя"
     assert price["icon"] == "price"
     assert price["skuIds"] == ["SKU-2"]
-    assert "1 SKU" in price["description"] and "100" in price["description"]
+    assert "1 товар из зоны риска теряет" in price["description"] and "100" in price["description"]
     assert "Коммерческий директор" in price["description"]
 
     assert logistics["id"] == "reduce-delivery-10"
     assert logistics["title"] == "Снизить стоимость доставки на 10%"
     assert logistics["effect"] == 900  # 10% от 9000 доставки SKU-2 больше, чем 10% от 3100 склада
-    assert logistics["effectLabel"] == "+900 ₽ к полной прибыли за период"
+    assert logistics["effectLabel"] == "+900 ₽ к прибыли после склада и постоянных зарплат за период"
     assert logistics["owner"] == "Логистика"
     assert logistics["confidence"] == "средняя"
     assert logistics["icon"] == "truck"
@@ -408,7 +416,8 @@ def test_two_sku_dataset_quality():
 
     estimated_issue = next(i for i in quality["issues"] if i["skuIds"] == ["SKU-2"])
     assert estimated_issue["severity"] == "warning"
-    assert "1 SKU" in estimated_issue["title"] or "оценк" in estimated_issue["title"].lower()
+    assert "1 товара" in estimated_issue["title"] and "оценк" in estimated_issue["title"].lower()
+    assert "Для 1 товара" in estimated_issue["description"]
 
     unallocated_issue = next(i for i in quality["issues"] if i["skuIds"] == [])
     assert unallocated_issue["severity"] == "info"
@@ -485,11 +494,27 @@ def test_status_labels_in_result():
     audit = calculate_audit(action_dataset())
     labels = {s["sku"]: (s["status"], s["statusLabel"]) for s in audit["skus"]}
     assert labels == {
-        "SKU-S": ("star", "Звезда"),
-        "SKU-D": ("donor", "Донор"),
+        "SKU-S": ("star", "Лидер по прибыли"),
+        "SKU-D": ("donor", "Мало прибыли"),
         "SKU-R": ("risk", "Съедает прибыль"),
-        "SKU-B": ("ballast", "Балласт"),
+        "SKU-B": ("ballast", "Убыток до склада"),
     }
+
+
+def test_russian_item_plural_forms():
+    assert [items_nominative(n) for n in (1, 2, 3, 4, 5, 9, 11, 12, 14, 21, 22, 25, 36)] == [
+        "товар", "товара", "товара", "товара", "товаров", "товаров",
+        "товаров", "товаров", "товаров", "товар", "товара", "товаров", "товаров",
+    ]
+    assert items_count(1) == "1 товар"
+    assert items_count(2) == "2 товара"
+    assert items_count(9) == "9 товаров"
+    assert items_count_genitive(1) == "1 товара"
+    assert items_count_genitive(2) == "2 товаров"
+    assert items_genitive(1) == "товара"
+    assert items_genitive(2) == "товаров"
+    assert items_dative(1) == "товару"
+    assert items_dative(2) == "товарам"
 
 
 # ---------------------------------------------------------------------------
@@ -563,9 +588,9 @@ def test_four_archetypes_values_and_actions():
     assert [a["id"] for a in actions] == ["price-risk-zone", "reduce-delivery-10", "exit-ballast"]
 
     price, delivery, exit_action = actions
-    assert price["title"] == "Поднять цену для 1 SKU из зоны риска"
+    assert price["title"] == "Поднять цену для 1 товара из зоны риска"
     assert price["effect"] == 1500
-    assert price["effectLabel"] == "+1,5 тыс. ₽ к полной прибыли за период"
+    assert price["effectLabel"] == "+1,5 тыс. ₽ к прибыли после склада и постоянных зарплат за период"
     assert price["owner"] == "Коммерческий директор"
     assert price["confidence"] == "средняя"
     assert price["icon"] == "price"
@@ -574,15 +599,15 @@ def test_four_archetypes_values_and_actions():
     assert delivery["title"] == "Снизить стоимость доставки на 10%"
     # risk/donor: доставка 121000 + 20000 = 141000 -> 14100; склад+сборка 2500+2500=5000 -> 500
     assert delivery["effect"] == 14100
-    assert delivery["effectLabel"] == "+14,1 тыс. ₽ к полной прибыли за период"
+    assert delivery["effectLabel"] == "+14,1 тыс. ₽ к прибыли после склада и постоянных зарплат за период"
     assert delivery["owner"] == "Логистика"
     assert delivery["confidence"] == "средняя"
     assert delivery["icon"] == "truck"
     assert delivery["skuIds"] == ["SKU-R", "SKU-D"]
 
-    assert exit_action["title"] == "Вывести 1 SKU с отрицательным вкладом"
+    assert exit_action["title"] == "Вывести 1 товар, убыточный до склада"
     assert exit_action["effect"] == 79000
-    assert exit_action["effectLabel"] == "+79 тыс. ₽ к полной прибыли за период"
+    assert exit_action["effectLabel"] == "+79 тыс. ₽ к прибыли после склада и постоянных зарплат за период"
     assert exit_action["owner"] == "Коммерческий директор"
     assert exit_action["confidence"] == "высокая"
     assert exit_action["icon"] == "exit"
@@ -592,6 +617,10 @@ def test_four_archetypes_values_and_actions():
         assert action["description"]
         assert "₽" in action["description"]
         assert "Коммерческий директор" in action["description"] or "Логистика" in action["description"]
+
+    assert "1 товар с отрицательной прибылью" in exit_action["description"]
+    assert "теряет 79 000 ₽" in exit_action["description"]
+    assert "1 товар из зоны риска теряет 1 500 ₽" in price["description"]
 
 
 def test_logistics_action_prefers_warehouse_when_storage_saving_is_larger():
@@ -749,7 +778,7 @@ def test_top_driver_selects_largest_cost_and_handles_ties():
     sku4 = sku_by_id(audit4, "A")
     assert sku4["assemblyCost"] == 20000
     assert sku4["topDriver"]["key"] == "assembly"
-    assert sku4["topDriver"]["label"] == "Сборка"
+    assert sku4["topDriver"]["label"] == "Сборка и упаковка"
 
 
 # ---------------------------------------------------------------------------
@@ -964,7 +993,7 @@ def test_zero_driver_pools_stay_unallocated():
     assert coverage["pools"]["value"] == 0
     assert coverage["drivers"]["value"] == 0
 
-    pool_check = next(c for c in quality["checks"] if "Пул" in c["name"])
+    pool_check = next(c for c in quality["checks"] if "Расходы распределены" in c["name"])
     assert pool_check["status"] == "warning"
     # 2 пула с нулевым драйвером -> два предупреждения + оценка + нераспределённые
     zero_issues = [i for i in quality["issues"] if "нулев" in i["title"].lower() or "нулев" in i["description"].lower()]
@@ -1110,7 +1139,7 @@ def test_no_indirect_pools_is_supported():
 def test_calculate_rejects_empty_sales():
     with pytest.raises(ValidationError) as exc:
         calculate_audit(make_input(sales=[]))
-    assert "SKU" in str(exc.value) or "Продаж" in str(exc.value)
+    assert "товар" in str(exc.value).lower() or "Продаж" in str(exc.value)
 
 
 def test_calculate_rejects_bad_pool_driver_and_basis():

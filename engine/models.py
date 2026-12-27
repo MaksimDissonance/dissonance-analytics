@@ -9,31 +9,31 @@ from dataclasses import dataclass, field
 
 METHODOLOGY_VERSION = "1.0"
 
-# Статусы SKU и их подписи (spec §3)
+# Статусы товаров и их понятные подписи (spec §3)
 STATUS_LABELS: dict[str, str] = {
-    "star": "Звезда",
-    "donor": "Донор",
+    "star": "Лидер по прибыли",
+    "donor": "Мало прибыли",
     "stable": "Стабильный",
     "risk": "Съедает прибыль",
-    "ballast": "Балласт",
+    "ballast": "Убыток до склада",
 }
 
 # Допустимые значения полей ввода
 DRIVERS: tuple[str, ...] = ("area_days", "pick_pack_min", "unallocated")
 DRIVER_LABELS: dict[str, str] = {
-    "area_days": "Площадь × дни запаса",
+    "area_days": "Площадь × дни хранения",
     "pick_pack_min": "Минуты сборки и упаковки",
-    "unallocated": "Не распределяется",
+    "unallocated": "Не распределяется на товары",
 }
 BASIS_VALUES: tuple[str, ...] = ("факт", "оценка", "политика")
 QUALITY_VALUES: tuple[str, ...] = ("факт", "оценка")
 
 # Подписи статей — кандидатов на topDriver
 TOP_DRIVER_LABELS: dict[str, str] = {
-    "cogs": "Себестоимость",
+    "cogs": "Закупка",
     "delivery": "Доставка",
     "storage": "Хранение",
-    "assembly": "Сборка",
+    "assembly": "Сборка и упаковка",
     "returns": "Возвраты",
 }
 

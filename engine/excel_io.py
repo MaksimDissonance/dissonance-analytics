@@ -140,7 +140,7 @@ EXAMPLE_POOLS: tuple[tuple[Any, ...], ...] = (
         30000,
         "unallocated",
         "политика",
-        "Не распределяется на SKU, показывается отдельно как расходы периода",
+        "Не распределяется на товары, показывается отдельно как расходы периода",
     ),
 )
 
@@ -209,15 +209,19 @@ INSTRUCTION_LINES: tuple[tuple[str, str], ...] = (
     ("heading", "Как заполнить"),
     (
         "text",
-        "1. «Параметры» — строки key / value: company (название компании), period (период аудита), "
+        "1. «Параметры» — строки key / value: company (название компании), period (период расчёта), "
         "minute_cost (стоимость минуты сборки и упаковки, ₽/мин).",
     ),
     (
         "text",
-        "2. «Продажи» — одна строка = один SKU. Колонки: sku, name, category, channel, qty_sold, gross_revenue, "
-        "discount, returns_qty, returns_amount, cogs_total, delivery_cost, commission_amount, packaging_cost, "
-        "return_processing_cost, other_variable_cost, pick_pack_min, storage_m2, volume_l, avg_stock_qty, "
-        "days_in_stock, data_quality.",
+        "2. «Продажи» — одна строка = один товар. Колонки: sku (код товара), name (название), category "
+        "(категория), channel (канал продаж), qty_sold (продано штук), gross_revenue (выручка до скидки и "
+        "возвратов), discount (скидка), returns_qty (возвращено штук), returns_amount (сумма возвратов), "
+        "cogs_total (себестоимость нетто), delivery_cost (доставка), commission_amount (комиссия), "
+        "packaging_cost (упаковка), return_processing_cost (обработка возвратов), other_variable_cost (прочие "
+        "переменные расходы), pick_pack_min (минуты сборки и упаковки), storage_m2 (площадь хранения, м²), "
+        "volume_l (объём, л), avg_stock_qty (средний остаток, шт.), days_in_stock (дни запаса), data_quality "
+        "(качество данных: факт или оценка).",
     ),
     (
         "text",
@@ -232,40 +236,56 @@ INSTRUCTION_LINES: tuple[tuple[str, str], ...] = (
         "qty_sold > 0. gross_revenue, discount, returns_amount, cogs_total и остальные затраты и дни запаса "
         "не могут быть отрицательными. Выручка нетто не может быть отрицательной.",
     ),
-    ("bullet", "data_quality: «факт» или «оценка»."),
+    ("bullet", "data_quality: «факт» (точные данные из учёта) или «оценка» (приближение)."),
     (
         "bullet",
-        "Склад: area_days = storage_m2 × days_in_stock. Если storage_m2 = 0, используется прокси по объёму: "
-        "area_days = volume_l × avg_stock_qty × days_in_stock / 1000, а SKU автоматически помечается как «оценка».",
+        "Склад: area_days = storage_m2 × days_in_stock. Если площадь хранения не заполнена (storage_m2 = 0), "
+        "она считается по объёму: area_days = volume_l × avg_stock_qty × days_in_stock / 1000, а товар "
+        "автоматически помечается как «оценка».",
     ),
-    ("bullet", "Сборка: assemblyCost = pick_pack_min × minute_cost; минуты указываются на весь объём продаж SKU."),
-    ("heading", "Лист «Расходы» — пулы косвенных расходов периода"),
+    (
+        "bullet",
+        "Сборка и упаковка: assemblyCost = pick_pack_min × minute_cost; минуты сборки и упаковки указываются "
+        "на весь объём продаж товара.",
+    ),
+    ("heading", "Лист «Расходы» — группы косвенных расходов периода"),
     (
         "text",
-        "Колонки: pool (код пула), name (название), amount (сумма, ₽), driver (драйвер), basis (основание), "
-        "comment (комментарий).",
+        "Колонки: pool (код группы расходов), name (название), amount (сумма, ₽), driver (показатель "
+        "распределения расходов), basis (основание), comment (комментарий).",
     ),
-    ("bullet", "driver = area_days — пул распределяется пропорционально area_days SKU (площадь × дни запаса)."),
-    ("bullet", "driver = pick_pack_min — пул распределяется пропорционально минутам сборки и упаковки."),
     (
         "bullet",
-        "driver = unallocated — пул не распределяется на SKU и показывается отдельно как расходы периода "
+        "driver = area_days — расходы распределяются между товарами пропорционально площади и дням хранения "
+        "(area_days = storage_m2 × days_in_stock).",
+    ),
+    (
+        "bullet",
+        "driver = pick_pack_min — расходы распределяются пропорционально минутам сборки и упаковки.",
+    ),
+    (
+        "bullet",
+        "driver = unallocated — расходы не распределяются на товары и показываются отдельно как расходы периода "
         "(например, администрирование и ИТ).",
     ),
     ("bullet", "basis: «факт», «оценка» или «политика»."),
     ("heading", "Как считается прибыль"),
-    ("bullet", "Валовая прибыль = revenue − cogs_total."),
+    ("bullet", "Прибыль после закупки (grossProfit) = revenue − cogs_total."),
     (
         "bullet",
-        "Маржинальная прибыль (вклад) = валовая прибыль − упаковка − сборка − доставка − комиссия − "
-        "обработка возвратов − прочие переменные расходы.",
+        "Прибыль после переменных расходов (contributionProfit) = прибыль после закупки − упаковка − сборка − "
+        "доставка − комиссия − обработка возвратов − прочие переменные расходы; это то, что товар приносит до склада.",
     ),
-    ("bullet", "Полная прибыль = маржинальная прибыль − распределённые пулы хранения и складского персонала."),
+    (
+        "bullet",
+        "Прибыль после склада и постоянных зарплат (fullProfit) = прибыль после переменных расходов − расходы "
+        "хранения − постоянные зарплаты склада.",
+    ),
     ("heading", "Подсказки"),
     (
         "text",
         "В листах «Продажи» и «Расходы» уже есть примеры строк — замените их своими данными или удалите. "
-        "Перед загрузкой проверьте, что примерные SKU не остались в файле.",
+        "Перед загрузкой проверьте, что примерные товары не остались в файле.",
     ),
     ("text", "Цифры в «Диссонанс Analytics» — управленческая оценка для решений, а не бухгалтерская отчётность."),
 )
@@ -380,7 +400,7 @@ def build_template() -> Workbook:
         500,
         QUALITY_VALUES,
         "data_quality",
-        "Укажите «факт», если драйверы точные, или «оценка», если это приближение.",
+        "Укажите «факт», если показатели точные, или «оценка», если это приближение.",
     )
 
     # --- Расходы ---
@@ -405,7 +425,7 @@ def build_template() -> Workbook:
         200,
         DRIVERS,
         "driver",
-        "Драйвер распределения пула: area_days, pick_pack_min или unallocated.",
+        "Показатель распределения расходов: area_days, pick_pack_min или unallocated.",
     )
     _add_list_validation(
         pools,
@@ -573,7 +593,7 @@ def _row_has_other_data(values: tuple[Any, ...], table: "_Table", primary_column
     """Заполнена ли в строке хотя бы одна значимая колонка, кроме ``primary_column``.
 
     Нужна, чтобы не пропускать молча строки без кода (sku / pool), в которых есть
-    другие данные: иначе такой пул или товар исчез бы из расчёта и исказил прибыль.
+    другие данные: иначе такая группа расходов или товар исчезли бы из расчёта и исказили прибыль.
     """
     for column, position in table.index.items():
         if column == primary_column:
@@ -621,7 +641,7 @@ def _read_params(sheets: dict[str, pd.DataFrame]) -> tuple[str, str, float]:
 
     labels = {
         "company": "название компании",
-        "period": "период аудита",
+        "period": "период расчёта",
         "minute_cost": "стоимость минуты сборки, ₽",
     }
     for required in REQUIRED_PARAMS:
@@ -667,15 +687,15 @@ def _read_sales(sheets: dict[str, pd.DataFrame]) -> list[SalesRow]:
         if not sku:
             if _row_has_other_data(values, table, "sku"):
                 raise ValidationError(
-                    f"Лист «{SHEET_SALES}», строка {excel_row}, колонка «sku»: не заполнен код SKU, хотя в строке "
+                    f"Лист «{SHEET_SALES}», строка {excel_row}, колонка «sku»: не заполнен код товара, хотя в строке "
                     "есть другие данные. Заполните sku или очистите строку."
                 )
             # Полностью пустые строки (все значимые колонки пусты) пропускаются
             continue
         if sku in seen:
             raise ValidationError(
-                f"Лист «{SHEET_SALES}», строка {excel_row}: SKU «{sku}» уже указан в строке {seen[sku]} — "
-                "код SKU должен быть уникальным."
+                f"Лист «{SHEET_SALES}», строка {excel_row}: товар «{sku}» указан дважды — впервые в строке "
+                f"{seen[sku]}. Код товара (sku) должен быть уникальным."
             )
         seen[sku] = excel_row
 
@@ -713,7 +733,7 @@ def _read_sales(sheets: dict[str, pd.DataFrame]) -> list[SalesRow]:
         net_revenue = net_revenue_decimal(numbers["gross_revenue"], numbers["discount"], numbers["returns_amount"])
         if net_revenue < 0:
             raise ValidationError(
-                f"Лист «{SHEET_SALES}», строка {excel_row} (SKU «{sku}»): выручка нетто отрицательная: "
+                f"Лист «{SHEET_SALES}», строка {excel_row} (товар «{sku}»): выручка нетто отрицательная: "
                 f"gross_revenue − discount − returns_amount = {format_decimal_amount(net_revenue)} ₽. "
                 "Уменьшите скидку или сумму возвратов."
             )
@@ -764,31 +784,31 @@ def _read_pools(sheets: dict[str, pd.DataFrame]) -> list[CostPoolInput]:
         if not pool_id:
             if _row_has_other_data(values, table, "pool"):
                 raise ValidationError(
-                    f"Лист «{SHEET_POOLS}», строка {excel_row}, колонка «pool»: не заполнен код пула, хотя в строке "
-                    "есть другие данные. Заполните pool или очистите строку."
+                    f"Лист «{SHEET_POOLS}», строка {excel_row}, колонка «pool»: не заполнен код группы расходов, "
+                    "хотя в строке есть другие данные. Заполните pool или очистите строку."
                 )
             # Полностью пустые строки (все значимые колонки пусты) пропускаются
             continue
         if pool_id in seen:
             raise ValidationError(
-                f"Лист «{SHEET_POOLS}», строка {excel_row}: пул «{pool_id}» уже указан в строке {seen[pool_id]} — "
-                "код пула должен быть уникальным."
+                f"Лист «{SHEET_POOLS}», строка {excel_row}: группа расходов «{pool_id}» указана дважды — впервые "
+                f"в строке {seen[pool_id]}. Код группы расходов (pool) должен быть уникальным."
             )
         seen[pool_id] = excel_row
 
-        name = _required_text(cell("name"), SHEET_POOLS, excel_row, "name", "название пула")
+        name = _required_text(cell("name"), SHEET_POOLS, excel_row, "name", "название группы расходов")
         amount = _number(cell("amount"), SHEET_POOLS, excel_row, "amount")
         if amount < 0:
             raise ValidationError(
                 f"Лист «{SHEET_POOLS}», строка {excel_row}, колонка «amount»: значение не может быть отрицательным "
-                f"(сумма пула: {_fmt_num(amount)})."
+                f"(сумма группы расходов: {_fmt_num(amount)})."
             )
 
-        driver = _required_text(cell("driver"), SHEET_POOLS, excel_row, "driver", "драйвер")
+        driver = _required_text(cell("driver"), SHEET_POOLS, excel_row, "driver", "показатель распределения")
         if driver not in DRIVERS:
             raise ValidationError(
-                f"Лист «{SHEET_POOLS}», строка {excel_row}, колонка «driver»: недопустимый драйвер «{driver}». "
-                f"Допустимо: {', '.join(DRIVERS)}."
+                f"Лист «{SHEET_POOLS}», строка {excel_row}, колонка «driver»: недопустимый показатель "
+                f"распределения «{driver}». Допустимо: {', '.join(DRIVERS)}."
             )
 
         basis = _required_text(cell("basis"), SHEET_POOLS, excel_row, "basis", "основание")

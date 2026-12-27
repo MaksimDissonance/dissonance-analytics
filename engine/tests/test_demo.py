@@ -329,12 +329,11 @@ def test_demo_estimated_skus_and_quality(demo: dict):
     estimated_issue = next(i for i in quality["issues"] if set(i["skuIds"]) == {s["sku"] for s in estimated})
     assert estimated_issue["severity"] == "warning"
     assert "оценк" in estimated_issue["title"].lower()
-    unallocated_issue = next(
-        i for i in quality["issues"] if i["severity"] == "info" and "Нераспределённые" in i["title"]
-    )
+    unallocated_issue = next(i for i in quality["issues"] if i["severity"] == "info")
     assert unallocated_issue["skuIds"] == []
-    assert "unallocated" in unallocated_issue["description"]
-    assert "1 400 000 ₽" in unallocated_issue["title"]
+    assert unallocated_issue["title"] == "Административные и IT-расходы не отнесены на товары"
+    assert "1 400 000 ₽" in unallocated_issue["description"]
+    assert "на уровне компании" in unallocated_issue["description"]
 
     # checks: 4 штуки, 3 pass + 1 warning (оценка драйверов)
     assert len(quality["checks"]) == 4
@@ -352,9 +351,9 @@ def test_demo_pools(demo: dict):
     assert warehouse["driver"] == "area_days" and warehouse["basis"] == "факт"
     assert labor["driver"] == "pick_pack_min" and labor["basis"] == "оценка"
     assert admin["driver"] == "unallocated" and admin["basis"] == "политика"
-    assert warehouse["driverLabel"] == "Площадь × дни запаса"
+    assert warehouse["driverLabel"] == "Площадь × дни хранения"
     assert labor["driverLabel"] == "Минуты сборки и упаковки"
-    assert admin["driverLabel"] == "Не распределяется"
+    assert admin["driverLabel"] == "Не распределяется на товары"
     assert warehouse["allocated"] == warehouse["amount"] > 0
     assert labor["allocated"] == labor["amount"] > 0
     assert admin["allocated"] == 0
@@ -420,6 +419,39 @@ def test_demo_schema_matches_contract(demo: dict):
     for item in quality["checks"]:
         assert set(item) == CHECK_KEYS
         assert item["status"] in {"pass", "warning"}
+
+
+def test_demo_user_facing_texts_use_plain_language(demo: dict):
+    texts: list[tuple[str, str]] = []
+    for sku in demo["skus"]:
+        for field in ("statusLabel", "insight", "actionTitle", "actionDetail"):
+            texts.append((f"skus[{sku['sku']}].{field}", sku[field]))
+        texts.append((f"skus[{sku['sku']}].topDriver.label", sku["topDriver"]["label"]))
+    for action in demo["actions"]:
+        for field in ("title", "description", "effectLabel"):
+            texts.append((f"actions[{action['id']}].{field}", action[field]))
+    quality = demo["quality"]
+    for index, issue in enumerate(quality["issues"]):
+        for field in ("title", "description"):
+            texts.append((f"quality.issues[{index}].{field}", issue[field]))
+    for index, check in enumerate(quality["checks"]):
+        for field in ("name", "detail"):
+            texts.append((f"quality.checks[{index}].{field}", check[field]))
+    for index, assumption in enumerate(quality["assumptions"]):
+        for field in ("title", "description"):
+            texts.append((f"quality.assumptions[{index}].{field}", assumption[field]))
+    for index, item in enumerate(quality["coverage"]):
+        for field in ("label", "detail"):
+            texts.append((f"quality.coverage[{index}].{field}", item[field]))
+    for pool in demo["pools"]:
+        texts.append((f"pools[{pool['id']}].driverLabel", pool["driverLabel"]))
+        texts.append((f"pools[{pool['id']}].method", pool["method"]))
+
+    forbidden = ("аудит", "sku", "драйвер", "маржинальн", "полная маржа", "маржа", "вклад", "аллокац", "пул")
+    for where, text in texts:
+        lowered = text.lower()
+        for word in forbidden:
+            assert word not in lowered, f"Запрещённое слово «{word}» в {where}: {text}"
 
 
 def test_demo_numbers_are_json_safe_and_finite(demo: dict):
@@ -505,7 +537,7 @@ def test_demo_algebra_invariants(demo: dict):
         }[s["status"]]
         assert s["actionEffect"] == expected_effect
         if s["status"] == "stable":
-            assert s["actionTitle"] == "Сохранять и контролировать маржу"
+            assert s["actionTitle"] == "Сохранять и контролировать прибыль"
             assert s["actionType"] == "keep"
         assert s["priceLiftToBreakeven"] == pytest.approx(max(0.0, -s["fullProfit"] / rev), abs=1e-6)
 
@@ -552,12 +584,15 @@ def test_demo_global_actions(demo: dict):
     # 1. Цена для зоны риска
     assert price["id"] == "price-risk-zone"
     assert price["effect"] == sum(-s["fullProfit"] for s in risk_skus)
-    assert price["title"] == f"Поднять цену для {len(risk_skus)} SKU из зоны риска"
+    assert price["title"] == f"Поднять цену для {len(risk_skus)} товаров из зоны риска"
     assert price["owner"] == "Коммерческий директор"
     assert price["confidence"] == "средняя"
     assert price["icon"] == "price"
     assert sorted(price["skuIds"]) == sorted(s["sku"] for s in risk_skus)
     assert "%" in price["description"] and "₽" in price["description"]
+    assert f"{len(risk_skus)} товаров из зоны риска теряют" in price["description"]
+    assert "после склада и постоянных зарплат" in price["description"]
+    assert "если покупатели не изменят объём закупок" in price["description"]
     assert "Коммерческий директор" in price["description"]
 
     # 2. Логистика / склад
@@ -581,15 +616,16 @@ def test_demo_global_actions(demo: dict):
     # 3. Вывод балласта
     assert exit_action["id"] == "exit-ballast"
     assert exit_action["effect"] == sum(-s["contributionProfit"] for s in ballast_skus)
-    assert exit_action["title"] == f"Вывести {len(ballast_skus)} SKU с отрицательным вкладом"
+    assert exit_action["title"] == f"Вывести {len(ballast_skus)} товара, убыточных до склада"
     assert exit_action["owner"] == "Коммерческий директор"
     assert exit_action["confidence"] == "высокая"
     assert exit_action["icon"] == "exit"
     assert sorted(exit_action["skuIds"]) == sorted(s["sku"] for s in ballast_skus)
+    assert f"{len(ballast_skus)} товара с отрицательной прибылью после переменных расходов теряют" in exit_action["description"]
 
     for action in actions:
         assert action["effect"] > 0
-        assert action["effectLabel"].endswith("₽ к полной прибыли за период")
+        assert action["effectLabel"].endswith("₽ к прибыли после склада и постоянных зарплат за период")
         assert action["effectLabel"].startswith("+")
         assert f"{action['effect']:,}".replace(",", " ") not in action["effectLabel"] or action["effect"] < 1000
         assert "₽" in action["description"]

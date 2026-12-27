@@ -1,15 +1,17 @@
-"""Расчёт прибыльности SKU по методологии «Диссонанс Analytics» (spec §3–4).
+"""Расчёт прибыльности товаров по методологии «Диссонанс Analytics» (spec §3–4).
 
 Три слоя прибыли:
-1. Валовая прибыль: revenue − cogs.
-2. Маржинальная (contribution): валовая − переменные расходы (включая сборку и упаковку).
-3. Полная: маржинальная − распределённые косвенные пулы (хранение по area_days и
-   складской персонал по pick_pack_min). Пул unallocated на SKU не распределяется.
+1. Прибыль после закупки: revenue − cogs.
+2. Прибыль после переменных расходов (contribution): после закупки − переменные
+   расходы (включая сборку и упаковку).
+3. Прибыль после склада и постоянных зарплат: после переменных расходов −
+   распределённые косвенные группы расходов (хранение по area_days и складской
+   персонал по pick_pack_min). Группа unallocated на товары не распределяется.
 
-Все денежные величины округляются до целых рублей на уровне SKU, после чего сводка
-считается как сумма округлённых значений SKU — так summary сходится с skus до рубля.
-Распределение пулов использует метод наибольших остатков, поэтому сумма аллокаций
-равна сумме пула.
+Все денежные величины округляются до целых рублей на уровне товара, после чего сводка
+считается как сумма округлённых значений товаров — так summary сходится с skus до рубля.
+Распределение расходов использует метод наибольших остатков, поэтому сумма распределения
+равна сумме группы.
 """
 
 from __future__ import annotations
@@ -141,7 +143,57 @@ def format_compact_amount(value: float | int) -> str:
 
 
 def format_effect_label(effect: int) -> str:
-    return f"+{format_compact_amount(effect)} ₽ к полной прибыли за период"
+    return f"+{format_compact_amount(effect)} ₽ к прибыли после склада и постоянных зарплат за период"
+
+
+def _plural(n: int, one: str, few: str, many: str) -> str:
+    """Выбрать форму слова для числа n: 1 товар, 2 товара, 5 товаров."""
+    n = abs(int(n))
+    if 11 <= n % 100 <= 14:
+        return many
+    if n % 10 == 1:
+        return one
+    if 2 <= n % 10 <= 4:
+        return few
+    return many
+
+
+def items_nominative(n: int) -> str:
+    """«товар» / «товара» / «товаров» для числа n: 1 товар, 2 товара, 9 товаров."""
+    return _plural(n, "товар", "товара", "товаров")
+
+
+def items_genitive(n: int) -> str:
+    """«товара» / «товаров» для числа n: для 1 товара, для 2 товаров, для 9 товаров."""
+    return _plural(n, "товара", "товаров", "товаров")
+
+
+def items_dative(n: int) -> str:
+    """«товару» / «товарам» для числа n: по 1 товару, по 9 товарам."""
+    return _plural(n, "товару", "товарам", "товарам")
+
+
+def items_count(n: int) -> str:
+    """«1 товар», «2 товара», «9 товаров»."""
+    return f"{n} {items_nominative(n)}"
+
+
+def items_count_genitive(n: int) -> str:
+    """«1 товара» / «2 товаров» / «9 товаров» — для конструкций «для N ...»."""
+    return f"{n} {items_genitive(n)}"
+
+
+def _is_one(n: int) -> bool:
+    n = abs(int(n))
+    return n % 10 == 1 and n % 100 != 11
+
+
+def _verb_for_count(n: int, singular: str, plural: str) -> str:
+    return singular if _is_one(n) else plural
+
+
+def _adjective_for_count(n: int, singular: str, plural: str) -> str:
+    return singular if _is_one(n) else plural
 
 
 # ---------------------------------------------------------------------------
@@ -175,9 +227,9 @@ def _validate_row(row: SalesRow, position: int) -> None:
     if not isinstance(row, SalesRow):
         raise ValidationError(f"Строка продаж №{position}: ожидается объект SalesRow.")
     sku = str(row.sku or "").strip()
-    label = f"SKU «{sku}»" if sku else f"строка продаж №{position}"
+    label = f"Товар «{sku}»" if sku else f"строка продаж №{position}"
     if not sku:
-        raise ValidationError(f"Строка продаж №{position}: не заполнен код SKU.")
+        raise ValidationError(f"Строка продаж №{position}: не заполнен код товара (sku).")
     for attr, title in (("name", "название"), ("category", "категория"), ("channel", "канал")):
         value = getattr(row, attr)
         if not isinstance(value, str) or not value.strip():
@@ -209,16 +261,17 @@ def _validate_pool(pool: CostPoolInput, position: int) -> None:
     if not isinstance(pool, CostPoolInput):
         raise ValidationError(f"Строка расходов №{position}: ожидается объект CostPoolInput.")
     pool_id = str(pool.pool or "").strip()
-    label = f"Пул «{pool_id}»" if pool_id else f"строка расходов №{position}"
+    label = f"Группа расходов «{pool_id}»" if pool_id else f"строка расходов №{position}"
     if not pool_id:
-        raise ValidationError(f"Строка расходов №{position}: не заполнен код пула (pool).")
+        raise ValidationError(f"Строка расходов №{position}: не заполнен код группы расходов (pool).")
     if not isinstance(pool.name, str) or not pool.name.strip():
-        raise ValidationError(f"{label}: не заполнено название пула (name).")
+        raise ValidationError(f"{label}: не заполнено название группы расходов (name).")
     if not _is_number(pool.amount) or not math.isfinite(float(pool.amount)) or float(pool.amount) < 0:
-        raise ValidationError(f"{label}: сумма пула (amount) должна быть неотрицательным числом.")
+        raise ValidationError(f"{label}: сумма группы расходов (amount) должна быть неотрицательным числом.")
     if pool.driver not in DRIVERS:
         raise ValidationError(
-            f"{label}: недопустимый драйвер «{pool.driver}». Допустимо: area_days, pick_pack_min, unallocated."
+            f"{label}: недопустимый показатель распределения «{pool.driver}» (колонка driver). "
+            "Допустимо: area_days, pick_pack_min, unallocated."
         )
     if pool.basis not in BASIS_VALUES:
         raise ValidationError(
@@ -232,7 +285,7 @@ def _validate_input(data: AuditInput) -> None:
     if not isinstance(data.company, str) or not data.company.strip():
         raise ValidationError("Не заполнен параметр «company» (название компании).")
     if not isinstance(data.period, str) or not data.period.strip():
-        raise ValidationError("Не заполнен параметр «period» (период аудита).")
+        raise ValidationError("Не заполнен параметр «period» (период расчёта).")
     if (
         not _is_number(data.minute_cost)
         or not math.isfinite(float(data.minute_cost))
@@ -242,14 +295,14 @@ def _validate_input(data: AuditInput) -> None:
     if data.source not in ("demo", "upload"):
         raise ValidationError("Параметр source должен быть «demo» или «upload».")
     if not data.sales:
-        raise ValidationError("Нет ни одной строки продаж: добавьте хотя бы один SKU на лист «Продажи».")
+        raise ValidationError("Нет ни одной строки продаж: добавьте хотя бы один товар на лист «Продажи».")
 
     seen_skus: set[str] = set()
     for position, row in enumerate(data.sales, start=1):
         _validate_row(row, position)
         sku = row.sku.strip()
         if sku in seen_skus:
-            raise ValidationError(f"SKU «{sku}» указан дважды — код SKU должен быть уникальным.")
+            raise ValidationError(f"Товар «{sku}» указан дважды — код товара (sku) должен быть уникальным.")
         seen_skus.add(sku)
 
     seen_pools: set[str] = set()
@@ -257,7 +310,7 @@ def _validate_input(data: AuditInput) -> None:
         _validate_pool(pool, position)
         pool_id = pool.pool.strip()
         if pool_id in seen_pools:
-            raise ValidationError(f"Пул «{pool_id}» указан дважды — код пула должен быть уникальным.")
+            raise ValidationError(f"Группа расходов «{pool_id}» указана дважды — код группы расходов (pool) должен быть уникальным.")
         seen_pools.add(pool_id)
 
 
@@ -279,7 +332,7 @@ def allocate_pool(amount: int, weights: list[float]) -> list[int]:
     if amount == 0:
         return [0] * count
     if total <= 0:
-        raise ValueError("Нельзя распределить пул с нулевой суммой драйверов.")
+        raise ValueError("Нельзя распределить расходы с нулевой суммой показателей.")
     raw = [amount * weight / total for weight in weights]
     floors = [math.floor(value) for value in raw]
     remainder = amount - sum(floors)
@@ -290,7 +343,7 @@ def allocate_pool(amount: int, weights: list[float]) -> list[int]:
 
 
 # ---------------------------------------------------------------------------
-# Статусы и действия SKU
+# Статусы и действия товаров
 # ---------------------------------------------------------------------------
 
 def classify_status(
@@ -299,7 +352,7 @@ def classify_status(
     full_margin: float,
     revenue_share: float,
 ) -> str:
-    """Статус SKU строго по spec §3."""
+    """Статус товара строго по spec §3."""
     if contribution_profit < 0:
         return "ballast"
     if full_profit < 0:
@@ -316,7 +369,7 @@ _ACTION_BY_STATUS: dict[str, tuple[str, str]] = {
     "ballast": ("Вывести или сменить закупку", "exit"),
     "star": ("Растить: расширять полку и канал", "grow"),
     "donor": ("Пересмотреть цену и закупку", "rebalance"),
-    "stable": ("Сохранять и контролировать маржу", "keep"),
+    "stable": ("Сохранять и контролировать прибыль", "keep"),
 }
 
 
@@ -346,28 +399,28 @@ def _sku_action_detail(
     margin_text = _fmt_pct1(full_margin)
     if status == "risk":
         return (
-            f"Полная прибыль {_fmt_signed_money(full_profit)}: товар убыточен после распределения склада и сборки. "
+            f"После склада и постоянных зарплат товар уходит в минус на {_fmt_money(full_profit)}. "
             f"Поднимите цену на {_fmt_pct1(price_lift)} (до {_fmt_money(breakeven_price)} за шт.) "
             "или на эту же сумму сократите закупку и доставку."
         )
     if status == "ballast":
         return (
-            f"Маржинальная прибыль {_fmt_signed_money(contribution)}: товар убыточен ещё до распределения склада. "
-            "Выведите SKU из ассортимента или смените закупку — это вернёт потери вклада."
+            f"Прибыль после переменных расходов {_fmt_signed_money(contribution)}: товар убыточен ещё до склада. "
+            f"Выведите его из ассортимента или смените закупку — это вернёт около {_fmt_money(effect)} прибыли."
         )
     if status == "star":
         return (
-            f"Полная маржа {margin_text}. Рост продаж на 10% даст около +{_fmt_money(effect)} "
-            "маржинальной прибыли за период."
+            f"После склада и постоянных зарплат остаётся {margin_text} выручки. Рост продаж на 10% даст около "
+            f"+{_fmt_money(effect)} прибыли после переменных расходов за период."
         )
     if status == "donor":
         return (
-            f"Полная маржа {margin_text} при доле выручки {_fmt_pct1(revenue_share)}. "
-            f"Повышение цены на 3% (около +{_fmt_money(effect)}) или эквивалентное снижение закупки "
-            "вернёт товару нормальную маржу."
+            f"После склада и постоянных зарплат остаётся {margin_text} выручки при доле выручки "
+            f"{_fmt_pct1(revenue_share)}. Повышение цены на 3% (около +{_fmt_money(effect)}) или эквивалентное "
+            "снижение закупки вернёт товару нормальную прибыль."
         )
     return (
-        f"Полная маржа {margin_text}, полная прибыль {_fmt_money(full_profit)}. "
+        f"После склада и постоянных зарплат остаётся {margin_text} выручки, {_fmt_money(full_profit)} прибыли. "
         "Держите цену и закупку под контролем."
     )
 
@@ -384,22 +437,33 @@ def _build_insight(
     label = TOP_DRIVER_LABELS[driver_key]
     prefix = f"{label} забирает {_fmt_pct_auto(driver_share)} выручки; "
     if status == "risk":
-        return prefix + f"после распределения склада и сборки товар уходит в минус на {_fmt_money(abs(full_profit))}."
+        return (
+            prefix
+            + f"после склада и постоянных зарплат товар уходит в минус на {_fmt_money(abs(full_profit))}."
+        )
     if status == "ballast":
         return (
             prefix
-            + f"товар теряет {_fmt_money(abs(contribution))} ещё до распределения склада — "
-            "маржинальная прибыль отрицательная."
+            + f"товар теряет {_fmt_money(abs(contribution))} ещё до склада — "
+            "прибыль после переменных расходов отрицательная."
         )
     if status == "star":
-        return prefix + f"полная маржа {_fmt_pct1(full_margin)} — товар приносит {_fmt_money(full_profit)} полной прибыли."
+        return (
+            prefix
+            + f"после склада и постоянных зарплат остаётся {_fmt_pct1(full_margin)} выручки и "
+            f"{_fmt_money(full_profit)} прибыли."
+        )
     if status == "donor":
         return (
             prefix
-            + f"полная маржа всего {_fmt_pct1(full_margin)} при доле выручки {_fmt_pct1(revenue_share)} — "
-            "товар кормит компанию, но зарабатывает мало."
+            + f"после склада и постоянных зарплат остаётся всего {_fmt_pct1(full_margin)} выручки при доле "
+            f"выручки {_fmt_pct1(revenue_share)} — товар кормит компанию, но зарабатывает мало."
         )
-    return prefix + f"полная маржа {_fmt_pct1(full_margin)}, полная прибыль {_fmt_money(full_profit)}."
+    return (
+        prefix
+        + f"после склада и постоянных зарплат остаётся {_fmt_pct1(full_margin)} выручки и "
+        f"{_fmt_money(full_profit)} прибыли."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -472,7 +536,7 @@ def _build_sku_raw(row: SalesRow, minute_cost: float) -> _SkuRaw:
         area_days = float(row.storage_m2) * float(row.days_in_stock)
         estimated = row.data_quality == "оценка"
     else:
-        # Нет точной площади -> прокси по объёму; SKU помечается как оценка.
+        # Нет точной площади -> расчёт по объёму; товар помечается как оценка.
         area_days = float(row.volume_l) * float(row.avg_stock_qty) * float(row.days_in_stock) / 1000.0
         estimated = True
 
@@ -521,25 +585,25 @@ def _allocate_pools(
         zero_driver = False
 
         if driver == "unallocated":
-            method = "Не распределяется на SKU: расходы периода на уровне компании"
+            method = "Не распределяется на товары: расходы периода на уровне компании"
         elif amount_i == 0:
-            method = "Сумма пула равна 0 ₽ — распределение не требуется"
+            method = "Сумма группы расходов равна 0 ₽ — распределение не требуется"
         elif driver == "area_days":
             if total_area > 0:
                 allocations = allocate_pool(amount_i, area_weights)
                 storage_alloc = [a + b for a, b in zip(storage_alloc, allocations)]
-                method = "Пропорционально площади хранения × дням запаса (area_days)"
+                method = "Расходы склада делим пропорционально площади и дням хранения (area_days)"
             else:
                 zero_driver = True
-                method = "Не распределён: сумма драйверов area_days по всем SKU равна 0"
+                method = "Не распределена: сумма площадей × дней хранения по всем товарам равна 0"
         else:  # pick_pack_min
             if total_minutes > 0:
                 allocations = allocate_pool(amount_i, minute_weights)
                 labor_alloc = [a + b for a, b in zip(labor_alloc, allocations)]
-                method = "Пропорционально минутам сборки и упаковки (pick_pack_min)"
+                method = "Расходы склада делим пропорционально минутам сборки и упаковки (pick_pack_min)"
             else:
                 zero_driver = True
-                method = "Не распределён: сумма драйверов pick_pack_min по всем SKU равна 0"
+                method = "Не распределена: сумма минут сборки и упаковки по всем товарам равна 0"
 
         allocated_i = int(sum(allocations))
         results.append(
@@ -602,13 +666,14 @@ def _build_quality(
     )
     checks.append(
         {
-            "name": "Суммы SKU сходятся со сводкой",
+            "name": "Суммы по товарам сходятся со сводкой",
             "status": "pass" if sums_ok else "warning",
             "detail": (
-                f"Выручка {_fmt_money(sum_revenue)}, маржинальная прибыль {_fmt_money(sum_contribution)}, "
-                f"полная прибыль {_fmt_money(sum_full)} — совпадают с суммой по {count} SKU."
+                f"Выручка {_fmt_money(sum_revenue)}, прибыль после переменных расходов {_fmt_money(sum_contribution)}, "
+                f"прибыль после склада и постоянных зарплат {_fmt_money(sum_full)} — совпадают с суммой по строкам "
+                f"продаж ({items_count(count)})."
                 if sums_ok
-                else "Обнаружено расхождение между сводкой и суммой по SKU — проверьте расчёт."
+                else "Обнаружено расхождение между сводкой и суммой по товарам — проверьте расчёт."
             ),
         }
     )
@@ -616,22 +681,22 @@ def _build_quality(
     zero_driver_pools = [p for p in pool_rows if p.zero_driver]
     total_pools = allocated_indirect + unallocated_indirect
     if total_pools == 0:
-        pools_detail = "Пулов косвенных расходов нет — распределение не требуется."
+        pools_detail = "Групп косвенных расходов нет — распределение не требуется."
     elif zero_driver_pools:
         names = ", ".join(f"«{p.pool.name.strip()}»" for p in zero_driver_pools)
         pools_detail = (
-            f"Не распределены пулы с нулевой суммой драйверов: {names}. "
+            f"Не распределены группы расходов с нулевым показателем: {names}. "
             f"Распределено {_fmt_money(allocated_indirect)} из {_fmt_money(total_pools)}; "
             f"нераспределено {_fmt_money(unallocated_indirect)}."
         )
     else:
         pools_detail = (
-            f"Распределено {_fmt_money(allocated_indirect)} из {_fmt_money(total_pools)} пулов; "
-            f"нераспределено {_fmt_money(unallocated_indirect)} (unallocated-политика)."
+            f"Распределено {_fmt_money(allocated_indirect)} из {_fmt_money(total_pools)} косвенных расходов; "
+            f"нераспределено {_fmt_money(unallocated_indirect)} — это расходы уровня компании."
         )
     checks.append(
         {
-            "name": "Пулы распределены по драйверам",
+            "name": "Расходы распределены по понятным показателям",
             "status": "warning" if zero_driver_pools else "pass",
             "detail": pools_detail,
         }
@@ -643,9 +708,9 @@ def _build_quality(
             "name": "Выручка и объёмы корректны",
             "status": "pass" if volumes_ok else "warning",
             "detail": (
-                f"У всех {count} SKU выручка нетто неотрицательна, количество продаж больше 0."
+                f"У всех товаров ({count}) выручка нетто неотрицательна, количество продаж больше 0."
                 if volumes_ok
-                else "Есть SKU с отрицательной выручкой или нулевым количеством продаж."
+                else "Есть товары с отрицательной выручкой или нулевым количеством продаж."
             ),
         }
     )
@@ -654,20 +719,21 @@ def _build_quality(
         estimated_revenue = sum(s["revenue"] for s in estimated)
         checks.append(
             {
-                "name": "Драйверы подтверждены фактом",
+                "name": "Показатели расходов подтверждены фактами",
                 "status": "warning",
                 "detail": (
-                    f"{len(estimated)} из {count} SKU ({_fmt_pct1(_safe_div(estimated_revenue, total_revenue))} выручки) "
-                    f"рассчитаны по оценке; по факту — {_fmt_pct1(fact_driver_share)} выручки."
+                    f"Для {len(estimated)} из {items_count_genitive(count)} "
+                    f"({_fmt_pct1(_safe_div(estimated_revenue, total_revenue))} выручки) показатели рассчитаны "
+                    f"по оценке; по факту — {_fmt_pct1(fact_driver_share)} выручки."
                 ),
             }
         )
     else:
         checks.append(
             {
-                "name": "Драйверы подтверждены фактом",
+                "name": "Показатели расходов подтверждены фактами",
                 "status": "pass",
-                "detail": f"Все {count} SKU рассчитаны по фактическим драйверам.",
+                "detail": f"Все показатели по {count} {items_dative(count)} подтверждены фактами.",
             }
         )
 
@@ -686,9 +752,10 @@ def _build_quality(
             "label": "Себестоимость",
             "value": round_ratio(cogs_coverage, 4),
             "detail": (
-                f"Доля выручки SKU с себестоимостью больше 0 — {_fmt_pct_plain(cogs_coverage)}."
+                f"Доля выручки товаров с заполненной себестоимостью (больше 0) — {_fmt_pct_plain(cogs_coverage)}."
                 + (
-                    f" Без себестоимости: {len(missing_cogs)} SKU, {_fmt_money(sum(s['revenue'] for s in missing_cogs))} выручки."
+                    f" Без себестоимости: {items_count(len(missing_cogs))}, "
+                    f"{_fmt_money(sum(s['revenue'] for s in missing_cogs))} выручки."
                     if missing_cogs
                     else ""
                 )
@@ -696,16 +763,20 @@ def _build_quality(
         },
         {
             "key": "drivers",
-            "label": "Драйверы по факту",
+            "label": "Показатели по факту",
             "value": round_ratio(fact_driver_share, 4),
             "detail": (
-                f"Доля выручки SKU с фактическими драйверами — {_fmt_pct_plain(fact_driver_share)}; "
-                f"{len(estimated)} SKU рассчитаны по оценке."
+                f"Доля выручки товаров с фактическими показателями расходов — {_fmt_pct_plain(fact_driver_share)}; "
+                + (
+                    f"для {items_count_genitive(len(estimated))} использована оценка."
+                    if estimated
+                    else "все показатели подтверждены фактами."
+                )
             ),
         },
         {
             "key": "pools",
-            "label": "Распределённые пулы",
+            "label": "Распределённые расходы",
             "value": round_ratio(allocated_pool_share, 4),
             "detail": (
                 f"Распределено {_fmt_pct_plain(allocated_pool_share)} косвенных расходов "
@@ -725,39 +796,43 @@ def _build_quality(
 
     if estimated:
         estimated_revenue = sum(s["revenue"] for s in estimated)
+        est_count = len(estimated)
         issues.append(
             {
                 "severity": "warning",
-                "title": f"Драйверы рассчитаны по оценке для {len(estimated)} SKU",
+                "title": f"Для {est_count} {items_genitive(est_count)} часть расходов рассчитана по оценке",
                 "description": (
-                    f"Для {len(estimated)} SKU (доля выручки {_fmt_pct1(_safe_div(estimated_revenue, total_revenue))}) "
-                    "площадь хранения или драйверы указаны как оценка: при storage_m2 ≤ 0 площадь считается прокси "
-                    "по объёму (volume_l × avg_stock_qty × days_in_stock / 1000). Полная прибыль по этим SKU — ориентир."
+                    f"Для {est_count} {items_genitive(est_count)} "
+                    f"(доля выручки {_fmt_pct1(_safe_div(estimated_revenue, total_revenue))}) часть показателей "
+                    "указана как оценка: если площадь хранения не заполнена, она считается по объёму "
+                    "(volume_l × avg_stock_qty × days_in_stock / 1000). Прибыль после склада по таким товарам — ориентир."
                 ),
                 "skuIds": [s["sku"] for s in estimated],
             }
         )
 
     if missing_cogs:
+        missing_count = len(missing_cogs)
         issues.append(
             {
                 "severity": "warning",
-                "title": f"Не заполнена себестоимость у {len(missing_cogs)} SKU",
+                "title": f"Не заполнена себестоимость у {missing_count} {items_genitive(missing_count)}",
                 "description": (
-                    f"У {len(missing_cogs)} SKU себестоимость (cogs_total) равна 0 — маржинальность по ним завышена. "
-                    "Проверьте закупочные цены."
+                    f"Для {missing_count} {items_genitive(missing_count)} себестоимость (cogs_total) равна 0 — "
+                    "прибыль после переменных расходов по ним завышена. Проверьте закупочные цены."
                 ),
                 "skuIds": [s["sku"] for s in missing_cogs],
             }
         )
 
     for pool in zero_driver_pools:
+        driver_name = DRIVER_LABELS.get(pool.pool.driver, pool.pool.driver)
         issues.append(
             {
                 "severity": "warning",
-                "title": f"Пул «{pool.pool.name.strip()}» не распределён: нулевая сумма драйверов",
+                "title": f"Группа расходов «{pool.pool.name.strip()}» не распределена: нулевой показатель",
                 "description": (
-                    f"Сумма драйверов {pool.pool.driver} по всем SKU равна 0, поэтому {_fmt_money(pool.amount)} пула "
+                    f"Сумма показателя «{driver_name}» по всем товарам равна 0, поэтому {_fmt_money(pool.amount)} "
                     "отнесены к нераспределённым расходам."
                 ),
                 "skuIds": [],
@@ -770,19 +845,20 @@ def _build_quality(
         ]
         if unallocated_names:
             unallocated_text = (
-                f"Нераспределённые расходы периода: {_fmt_money(unallocated_indirect)}. Пулы "
-                f"{', '.join(unallocated_names)} с драйвером unallocated не распределяются на SKU; "
-                "полная прибыль SKU и сводки показана до них."
+                f"Это {_fmt_money(unallocated_indirect)} расходов периода: группы {', '.join(unallocated_names)} "
+                "не относятся на товары. Они остаются на уровне компании и показаны отдельно, чтобы не искажать "
+                "прибыль каждого товара. Прибыль после склада по товарам и сводка показаны до этих расходов."
             )
         else:
             unallocated_text = (
-                f"Нераспределённые расходы периода: {_fmt_money(unallocated_indirect)}. Они не отнесены на SKU; "
-                "полная прибыль показана до этих расходов."
+                f"Это {_fmt_money(unallocated_indirect)} расходов периода. Они остаются на уровне компании и "
+                "показаны отдельно, чтобы не искажать прибыль каждого товара. Прибыль после склада по товарам "
+                "и сводка показаны до этих расходов."
             )
         issues.append(
             {
                 "severity": "info",
-                "title": f"Нераспределённые расходы: {_fmt_money(unallocated_indirect)}",
+                "title": "Административные и IT-расходы не отнесены на товары",
                 "description": unallocated_text,
                 "skuIds": [],
             }
@@ -794,45 +870,49 @@ def _build_quality(
         {
             "title": "Выручка без НДС",
             "description": (
-                "revenue = gross_revenue − discount − returns_amount; все суммы указаны в рублях без НДС."
+                "Выручка = продажи − скидка − возвраты (revenue = gross_revenue − discount − returns_amount); "
+                "все суммы указаны в рублях без НДС."
             ),
             "basis": "факт",
         },
         {
             "title": "Себестоимость нетто",
             "description": (
-                "cogs_total — себестоимость нетто проданных товаров после возвратов; grossProfit = revenue − cogs_total."
+                "cogs_total — себестоимость нетто проданных товаров после возвратов; прибыль после закупки "
+                "(grossProfit) = revenue − cogs_total."
             ),
             "basis": "факт",
         },
         {
             "title": "Сборка и упаковка по минутам",
             "description": (
-                f"assemblyCost = pick_pack_min × {minute_cost_text} ₽/мин; пул pick_pack_min распределяется "
-                "пропорционально минутам сборки и упаковки."
+                f"Сборка и упаковка = минуты сборки и упаковки (pick_pack_min) × {minute_cost_text} ₽/мин. "
+                "Постоянные зарплаты склада — по минутам сборки."
             ),
             "basis": "оценка",
         },
         {
             "title": "Склад по площади и дням",
             "description": (
-                "Пул area_days распределяется пропорционально storage_m2 × days_in_stock; при storage_m2 ≤ 0 "
-                "используется прокси volume_l × avg_stock_qty × days_in_stock / 1000 с пометкой «оценка»."
+                "Склад распределяем по площади и дням хранения: storage_m2 × days_in_stock. Если площадь хранения "
+                "не заполнена (storage_m2 ≤ 0), считаем её по объёму: volume_l × avg_stock_qty × days_in_stock / 1000 "
+                "— с пометкой «оценка»."
             ),
             "basis": "оценка",
         },
         {
-            "title": "Нераспределённые расходы",
+            "title": "Расходы уровня компании",
             "description": (
-                "Пулы unallocated (администрирование, ИТ и т. п.) не распределяются на SKU и не вычитаются из полной "
-                "прибыли SKU и сводки — они показаны отдельно как расходы периода."
+                "Административные и IT-расходы (driver = unallocated) не относим на товары: они остаются на уровне "
+                "компании и показаны отдельно, чтобы не искажать прибыль каждого товара."
             ),
             "basis": "политика",
         },
         {
             "title": "Управленческая оценка",
             "description": (
-                "Цифры — управленческая оценка для решений, а не бухгалтерская отчётность; сценарии не меняют спрос."
+                "Цифры — управленческая оценка для решений, а не бухгалтерская отчётность. В сценариях спрос "
+                "не меняется."
             ),
             "basis": "оценка",
         },
@@ -858,15 +938,18 @@ def _build_actions(skus: list[dict[str, Any]]) -> list[dict[str, Any]]:
         effect = int(sum(-s["fullProfit"] for s in risk_skus))
         risk_revenue = sum(s["revenue"] for s in risk_skus)
         avg_lift = _safe_div(effect, risk_revenue)
+        risk_count = len(risk_skus)
         actions.append(
             {
                 "id": "price-risk-zone",
                 "priority": priority,
-                "title": f"Поднять цену для {len(risk_skus)} SKU из зоны риска",
+                "title": f"Поднять цену для {items_count_genitive(risk_count)} из зоны риска",
                 "description": (
-                    f"{len(risk_skus)} SKU из зоны риска съедают {_fmt_money(effect)} полной прибыли за период. "
-                    f"Поднимите цену в среднем на {_fmt_pct1(avg_lift)} (до безубыточности) или сократите закупку "
-                    "и доставку на ту же сумму. Владелец — Коммерческий директор."
+                    f"{items_count(risk_count)} из зоны риска "
+                    f"{_verb_for_count(risk_count, 'теряет', 'теряют')} {_fmt_money(effect)} после склада и постоянных "
+                    f"зарплат. Чтобы выйти в ноль, цену в среднем нужно поднять на {_fmt_pct1(avg_lift)}. Это даст "
+                    f"около +{_fmt_money(effect)} прибыли за период, если покупатели не изменят объём закупок. "
+                    "Владелец — Коммерческий директор."
                 ),
                 "effect": effect,
                 "effectLabel": format_effect_label(effect),
@@ -890,15 +973,16 @@ def _build_actions(skus: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     (s for s in logistics_scope if s["deliveryCost"] > 0),
                     key=lambda s: (-s["deliveryCost"], s["sku"]),
                 )
+                affected_count = len(affected)
                 actions.append(
                     {
                         "id": "reduce-delivery-10",
                         "priority": priority,
                         "title": "Снизить стоимость доставки на 10%",
                         "description": (
-                            f"Доставка по {len(affected)} SKU из зоны риска и донорам стоит {_fmt_money(delivery_base)}. "
-                            f"Снижение стоимости доставки на 10% вернёт около {_fmt_money(delivery_saving)} полной "
-                            "прибыли за период. Владелец — Логистика."
+                            f"Доставка по {affected_count} {items_dative(affected_count)} из зоны риска и доноров "
+                            f"стоит {_fmt_money(delivery_base)}. Снижение стоимости доставки на 10% даст около "
+                            f"+{_fmt_money(delivery_saving)} прибыли за период. Владелец — Логистика."
                         ),
                         "effect": delivery_saving,
                         "effectLabel": format_effect_label(delivery_saving),
@@ -913,15 +997,17 @@ def _build_actions(skus: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     (s for s in logistics_scope if (s["storageCost"] + s["fixedLaborCost"]) > 0),
                     key=lambda s: (-(s["storageCost"] + s["fixedLaborCost"]), s["sku"]),
                 )
+                affected_count = len(affected)
                 actions.append(
                     {
                         "id": "reduce-warehouse-10",
                         "priority": priority,
                         "title": "Сократить складские расходы на 10%",
                         "description": (
-                            f"Складские расходы (хранение и сборка), распределённые на {len(affected)} SKU из зоны "
-                            f"риска и доноров, составляют {_fmt_money(storage_base)}. Сокращение на 10% вернёт около "
-                            f"{_fmt_money(storage_saving)} полной прибыли за период. Владелец — Склад."
+                            f"Склад и сборка забирают заметную долю выручки у {affected_count} "
+                            f"{items_genitive(affected_count)} из зоны риска и доноров ({_fmt_money(storage_base)}). "
+                            f"Снижение этих расходов на 10% даст около +{_fmt_money(storage_saving)} прибыли за период. "
+                            "Владелец — Склад."
                         ),
                         "effect": storage_saving,
                         "effectLabel": format_effect_label(storage_saving),
@@ -938,15 +1024,20 @@ def _build_actions(skus: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if ballast_skus:
         priority += 1
         effect = int(sum(-s["contributionProfit"] for s in ballast_skus))
+        ballast_count = len(ballast_skus)
         actions.append(
             {
                 "id": "exit-ballast",
                 "priority": priority,
-                "title": f"Вывести {len(ballast_skus)} SKU с отрицательным вкладом",
+                "title": (
+                    f"Вывести {items_count(ballast_count)}, "
+                    f"{_adjective_for_count(ballast_count, 'убыточный', 'убыточных')} до склада"
+                ),
                 "description": (
-                    f"{len(ballast_skus)} SKU с отрицательной маржинальной прибылью теряют {_fmt_money(effect)} ещё "
-                    f"до распределения склада. Вывод из ассортимента или смена закупки вернут около "
-                    f"{_fmt_money(effect)} полной прибыли за период. Владелец — Коммерческий директор."
+                    f"{items_count(ballast_count)} с отрицательной прибылью после переменных расходов "
+                    f"{_verb_for_count(ballast_count, 'теряет', 'теряют')} {_fmt_money(effect)} ещё до склада. "
+                    "Вывод из ассортимента или смена закупки вернут около "
+                    f"+{_fmt_money(effect)} прибыли за период. Владелец — Коммерческий директор."
                 ),
                 "effect": effect,
                 "effectLabel": format_effect_label(effect),
@@ -961,7 +1052,7 @@ def _build_actions(skus: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def calculate_audit(data: AuditInput) -> dict[str, Any]:
-    """Рассчитать полный аудит (AuditData) из входных данных."""
+    """Рассчитать полный разбор прибыльности (AuditData) из входных данных."""
     _validate_input(data)
 
     minute_cost = float(data.minute_cost)
@@ -1107,7 +1198,7 @@ def calculate_audit(data: AuditInput) -> dict[str, Any]:
             }
         )
 
-    # --- Пулы в формате контракта ---
+    # --- Группы расходов в формате контракта ---
     pools_out = [
         {
             "id": p.pool.pool.strip(),
@@ -1122,7 +1213,7 @@ def calculate_audit(data: AuditInput) -> dict[str, Any]:
         for p in pool_rows
     ]
 
-    # --- Сводка: строго как сумма округлённых SKU ---
+    # --- Сводка: строго как сумма округлённых значений товаров ---
     total_cogs = sum(s["cogs"] for s in skus)
     total_gross = sum(s["grossProfit"] for s in skus)
     total_variable = sum(s["variableCosts"] for s in skus)

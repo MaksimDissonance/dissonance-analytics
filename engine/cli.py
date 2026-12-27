@@ -49,17 +49,17 @@ class _JsonArgumentParser(argparse.ArgumentParser):
 def _build_parser() -> argparse.ArgumentParser:
     parser = _JsonArgumentParser(
         prog="python -m engine.cli",
-        description="«Диссонанс Analytics»: расчёт прибыльности SKU, демо-аудит и Excel-шаблон.",
+        description="«Диссонанс Analytics»: расчёт прибыльности товаров, демо-разбор и Excel-шаблон.",
     )
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_JsonArgumentParser)
 
-    p_demo = sub.add_parser("demo", help="сформировать демо-аудит (JSON)")
+    p_demo = sub.add_parser("demo", help="сформировать демо-разбор (JSON)")
     p_demo.add_argument("--out", required=True, metavar="PATH", help="путь к выходному JSON")
 
     p_template = sub.add_parser("template", help="создать Excel-шаблон для загрузки")
     p_template.add_argument("--out", required=True, metavar="PATH", help="путь к выходному .xlsx")
 
-    p_calc = sub.add_parser("calculate", help="рассчитать аудит из Excel-книги")
+    p_calc = sub.add_parser("calculate", help="рассчитать прибыльность товаров из Excel-книги")
     p_calc.add_argument("--in", dest="in_path", required=True, metavar="XLSX", help="путь к входной книге .xlsx")
     p_calc.add_argument("--out", required=True, metavar="PATH", help="путь к выходному JSON")
 
