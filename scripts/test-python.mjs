@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Запуск Python-тестов движка «Маржи»: `python -m pytest engine/tests -q`.
+ * Запуск Python-тестов движка «Диссонанс Analytics»: `python -m pytest engine/tests -q`.
  *
  * Интерпретатор выбирается так же, как в приложении (src/lib/python.ts):
- *   1. MARGA_PYTHON — если переменная задана и путь существует;
+ *   1. DISSONANCE_PYTHON — если переменная задана и путь существует;
  *   2. .venv проекта (Windows: Scripts/python.exe, POSIX: bin/python);
  *   3. системный python3/python из PATH.
  *
@@ -21,7 +21,7 @@ const isWindows = process.platform === "win32";
 
 function resolveCandidates() {
   const candidates = [];
-  const override = (process.env.MARGA_PYTHON || "").trim();
+  const override = (process.env.DISSONANCE_PYTHON || process.env.MARGA_PYTHON || "").trim();
   if (override && existsSync(override)) candidates.push(override);
 
   const venvPython = isWindows
@@ -58,7 +58,7 @@ function main() {
 
   console.error(
     "[test-python] Не найден Python. Установите Python 3.11+ и выполните `npm run setup` " +
-      "(создаст .venv) или укажите путь в переменной MARGA_PYTHON.",
+      "(создаст .venv) или укажите путь в переменной DISSONANCE_PYTHON.",
   );
   process.exit(1);
 }

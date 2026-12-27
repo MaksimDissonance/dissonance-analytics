@@ -5,12 +5,12 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Маржа — где деньги в ассортименте",
-    template: "%s — Маржа",
+    default: "Диссонанс Analytics — где деньги в ассортименте",
+    template: "%s — Диссонанс Analytics",
   },
   description:
     "Аудит прибыльности SKU: полная прибыль после аренды, сборки, доставки и возвратов. Управленческая оценка, а не бухгалтерская отчётность.",
-  applicationName: "Маржа",
+  applicationName: "Диссонанс Analytics",
 };
 
 export const viewport: Viewport = {

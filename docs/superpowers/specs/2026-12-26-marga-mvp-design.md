@@ -1,4 +1,4 @@
-# «Маржа» — дизайн MVP
+# «Диссонанс Analytics» — дизайн MVP
 
 Дата: 2026-12-26. Статус: согласовано с пользователем.
 
@@ -116,7 +116,7 @@
 - Python CLI: `python -m engine.cli demo --out <json>`, `python -m engine.cli template --out <xlsx>`, `python -m engine.cli calculate --in <xlsx> --out <json>`. Все команды печатают JSON-ошибку в stderr и выходят с ненулевым кодом при ошибке.
 - `scripts/setup-python.mjs`: создаёт `.venv`, ставит `engine/requirements.txt` (pandas, openpyxl, pytest). Идемпотентно. `npm run setup` и автоматический `predev`.
 - `npm run dev` запускает Next.js на `http://localhost:3000`; Python вызывается из route handlers через `.venv` (fallback `python`).
-- Шаблон `public/template-marga.xlsx` и демо `data/audit-current.json` генерируются Python-движком и коммитятся, чтобы приложение работало сразу после установки.
+- Шаблон `public/template-dissonance.xlsx` и демо `data/audit-current.json` генерируются Python-движком и коммитятся, чтобы приложение работало сразу после установки.
 
 ## 8. Критерии готовности
 

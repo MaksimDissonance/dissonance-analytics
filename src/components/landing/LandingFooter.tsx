@@ -7,7 +7,7 @@ export function LandingFooter() {
       <div className="container-page flex flex-col gap-4 py-7 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
         <div className="min-w-0">
           <p className="text-sm font-extrabold tracking-[-0.02em] text-ink">
-            Маржа <span className="font-medium text-muted">· MVP 2026</span>
+            Диссонанс Analytics <span className="font-medium text-muted">· MVP 2026</span>
           </p>
           <p className="mt-2 max-w-md text-xs leading-relaxed text-muted">
             Управленческая оценка, не бухгалтерская отчётность. Расчёт основан на допущениях о

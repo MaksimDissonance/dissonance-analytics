@@ -18,7 +18,7 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 
 const SIZE_LIMIT_ERROR =
-  "Файл больше 10 МБ. «Маржа» принимает выгрузки .xlsx до 10 МБ — уменьшите число строк или разделите файл.";
+  "Файл больше 10 МБ. «Диссонанс Analytics» принимает выгрузки .xlsx до 10 МБ — уменьшите число строк или разделите файл.";
 
 function jsonError(error: string, status: number) {
   return NextResponse.json({ ok: false, error }, { status });
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
 
   if (!isXlsxName(file.name)) {
     return jsonError(
-      "Поддерживается только формат Excel .xlsx. Скачайте шаблон «Маржа» и сохраните выгрузку как книгу Excel (.xlsx).",
+      "Поддерживается только формат Excel .xlsx. Скачайте шаблон «Диссонанс Analytics» и сохраните выгрузку как книгу Excel (.xlsx).",
       400,
     );
   }
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
       return jsonError(SIZE_LIMIT_ERROR, 413);
     }
 
-    tmpDir = await makeTempDir("marga-import-");
+    tmpDir = await makeTempDir("dissonance-import-");
     const inputPath = path.join(tmpDir, "input.xlsx");
     const outPath = path.join(tmpDir, "audit.json");
     await writeFile(inputPath, bytes);

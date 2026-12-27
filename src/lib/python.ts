@@ -46,12 +46,13 @@ export function errorMessage(error: unknown): string {
 
 /**
  * Python для запуска движка:
- * 1) `MARGA_PYTHON`, если задан и указывает на существующий файл;
+ * 1) `DISSONANCE_PYTHON`, если задан и указывает на существующий файл;
  * 2) `.venv` проекта (Windows — `Scripts/python.exe`, POSIX — `bin/python`);
  * 3) системный `python` из PATH — если пакетов нет, движок вернёт понятную ошибку.
  */
 export function resolvePython(): string {
-  const override = cleanString(process.env.MARGA_PYTHON);
+  const override =
+    cleanString(process.env.DISSONANCE_PYTHON) || cleanString(process.env.MARGA_PYTHON);
   if (override && existsSync(override)) return override;
 
   const venvPython =

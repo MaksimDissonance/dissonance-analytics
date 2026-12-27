@@ -25,7 +25,7 @@ export async function POST() {
   let tmpDir: string | null = null;
 
   try {
-    tmpDir = await makeTempDir("marga-demo-");
+    tmpDir = await makeTempDir("dissonance-demo-");
     const outPath = path.join(tmpDir, "audit.json");
 
     const result = await runEngine(["demo", "--out", outPath]);

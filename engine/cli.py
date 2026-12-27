@@ -1,4 +1,4 @@
-"""CLI Python-ядра «Маржи».
+"""CLI Python-ядра «Диссонанс Analytics».
 
 Команды (запуск из корня проекта):
     python -m engine.cli demo --out PATH
@@ -49,7 +49,7 @@ class _JsonArgumentParser(argparse.ArgumentParser):
 def _build_parser() -> argparse.ArgumentParser:
     parser = _JsonArgumentParser(
         prog="python -m engine.cli",
-        description="«Маржа»: расчёт прибыльности SKU, демо-аудит и Excel-шаблон.",
+        description="«Диссонанс Analytics»: расчёт прибыльности SKU, демо-аудит и Excel-шаблон.",
     )
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_JsonArgumentParser)
 

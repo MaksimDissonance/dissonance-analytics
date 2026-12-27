@@ -11,7 +11,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { absolute: "Маржа — где деньги в ассортименте" },
+  title: { absolute: "Диссонанс Analytics — где деньги в ассортименте" },
   description:
     "Аудит прибыльности SKU: покажем, что остаётся у каждого товара после аренды, сборки, доставки и возвратов. Пилот за 3 недели — 49 000 ₽.",
 };

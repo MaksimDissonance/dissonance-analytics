@@ -355,7 +355,7 @@ export function ReportDocument({ audit }: { audit: AuditData }) {
       <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-5 sm:pb-6">
         <div className="min-w-0">
           <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.18em] text-accent">
-            Маржа · отчёт для собственника
+            Диссонанс Analytics · отчёт для собственника
           </p>
           <h1 className="mt-3 max-w-3xl text-[2rem] leading-[1.04] text-ink sm:text-[2.5rem] lg:text-[2.9rem]">
             Аудит прибыльности ассортимента
@@ -982,7 +982,7 @@ export function ReportDocument({ audit }: { audit: AuditData }) {
       {/* Подвал отчёта */}
       <div className="mt-8 flex flex-col gap-2 border-t border-ink/15 pt-4 text-[0.7rem] leading-relaxed text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>
-          Отчёт сформирован в «Маржа» · {meta.company} · {meta.period} ·{" "}
+          Отчёт сформирован в «Диссонанс Analytics» · {meta.company} · {meta.period} ·{" "}
           {formatDateRu(meta.createdAt)}
         </p>
         <p>Управленческая оценка. Не является бухгалтерской отчётностью.</p>

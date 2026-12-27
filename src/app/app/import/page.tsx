@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Загрузка данных",
   description:
-    "Загрузите выгрузку из 1С в Excel по шаблону «Маржа»: один файл — и видно, какие SKU зарабатывают после аренды, сборки, доставки и возвратов.",
+    "Загрузите выгрузку из 1С в Excel по шаблону «Диссонанс Analytics»: один файл — и видно, какие SKU зарабатывают после аренды, сборки, доставки и возвратов.",
 };
 
 const CODE_CLASS =
@@ -140,7 +140,7 @@ export default async function ImportPage() {
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-muted">
                   Загрузите свою выгрузку или откройте демо-аудит «ООО «Вектор», III квартал 2026»:
-                  36 SKU оптовой компании, чтобы посмотреть, как работает «Маржа».
+                  36 SKU оптовой компании, чтобы посмотреть, как работает «Диссонанс Analytics».
                 </p>
                 <div className="mt-4">
                   <DemoResetButton
@@ -214,7 +214,7 @@ export default async function ImportPage() {
               Лист «Инструкция» подскажет, что вписывать в каждую колонку.
             </p>
             <div className="mt-auto pt-5">
-              <a href="/template-marga.xlsx" download className="btn btn-dark max-sm:w-full">
+              <a href="/template-dissonance.xlsx" download className="btn btn-dark max-sm:w-full">
                 <Download size={16} aria-hidden="true" />
                 Скачать шаблон Excel
               </a>

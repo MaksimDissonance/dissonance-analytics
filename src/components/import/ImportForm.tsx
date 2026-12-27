@@ -34,7 +34,7 @@ type ImportState =
   | { kind: "error"; message: string };
 
 const DEFAULT_ERROR =
-  "Не удалось обработать файл. Проверьте, что это выгрузка по шаблону «Маржа», и попробуйте ещё раз.";
+  "Не удалось обработать файл. Проверьте, что это выгрузка по шаблону «Диссонанс Analytics», и попробуйте ещё раз.";
 
 function extractError(payload: unknown): string | null {
   if (payload && typeof payload === "object" && "error" in payload) {
@@ -68,7 +68,7 @@ function extractMeta(payload: unknown): ImportMeta | null {
 
 function validateFile(file: File): string | null {
   if (!file.name.trim().toLowerCase().endsWith(".xlsx")) {
-    return "Это не файл Excel .xlsx. Скачайте шаблон «Маржа» и сохраните выгрузку как книгу Excel (.xlsx).";
+    return "Это не файл Excel .xlsx. Скачайте шаблон «Диссонанс Analytics» и сохраните выгрузку как книгу Excel (.xlsx).";
   }
   if (file.size <= 0) {
     return "Файл пустой (0 байт). Проверьте, что книга сохранена с данными, и попробуйте ещё раз.";
@@ -224,11 +224,11 @@ export function ImportForm() {
             Загрузите выгрузку
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-            Excel (.xlsx) по шаблону «Маржа», до 10 МБ. Расчёт займёт несколько секунд и заменит
+            Excel (.xlsx) по шаблону «Диссонанс Analytics», до 10 МБ. Расчёт займёт несколько секунд и заменит
             текущий аудит.
           </p>
         </div>
-        <a href="/template-marga.xlsx" download className="btn btn-soft btn-sm shrink-0 max-sm:self-start">
+        <a href="/template-dissonance.xlsx" download className="btn btn-soft btn-sm shrink-0 max-sm:self-start">
           <Download size={15} aria-hidden="true" />
           Шаблон
         </a>
@@ -374,7 +374,7 @@ export function ImportForm() {
                 {state.message}
               </p>
               <p className="mt-2.5 text-xs leading-relaxed text-muted">
-                Проверьте, что файл сделан по шаблону «Маржа»: на месте листы «Параметры»,
+                Проверьте, что файл сделан по шаблону «Диссонанс Analytics»: на месте листы «Параметры»,
                 «Продажи» и «Расходы», колонки не переименованы, а в числовых ячейках нет пустых
                 значений, текста и отрицательных сумм.
               </p>

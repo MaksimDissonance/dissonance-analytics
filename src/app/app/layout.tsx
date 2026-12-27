@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {
     default: "Обзор",
-    template: "%s — Маржа",
+    template: "%s — Диссонанс Analytics",
   },
   description:
     "Обзор аудита прибыльности ассортимента: полная прибыль, план действий, карта прибыльности и качество данных.",

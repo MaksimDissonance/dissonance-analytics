@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
-/** Логотип «маржа»: синий знак с белой ломаной и строчный wordmark. */
+/** Логотип «Диссонанс Analytics»: синий знак с белой ломаной и двухстрочный wordmark. */
 export function Logo({
   href = "/",
   compact = false,
   className,
-  ariaLabel = "Маржа — на главную",
+  ariaLabel = "Диссонанс Analytics — на главную",
 }: {
   href?: string;
   compact?: boolean;
@@ -36,8 +36,13 @@ export function Logo({
         </svg>
       </span>
       {!compact && (
-        <span className="text-[1.22rem] font-extrabold leading-none tracking-[-0.045em] text-ink">
-          маржа<span className="text-accent">.</span>
+        <span className="flex flex-col justify-center leading-none">
+          <span className="text-[1.08rem] font-extrabold leading-none tracking-[-0.045em] text-ink">
+            диссонанс
+          </span>
+          <span className="mt-0.5 text-[0.56rem] font-extrabold uppercase leading-none tracking-[0.24em] text-accent">
+            analytics
+          </span>
         </span>
       )}
     </Link>

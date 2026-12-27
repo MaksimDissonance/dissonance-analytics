@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Идемпотентная подготовка Python-окружения «Маржи».
+ * Подготовка Python-окружения «Диссонанс Analytics».
  *
  * Что делает:
  *   1. Если в корне проекта нет рабочего .venv — создаёт его через `python -m venv .venv`.
@@ -66,12 +66,13 @@ function fail(message) {
 
 /**
  * Кандидаты на базовый Python в порядке приоритета:
- * явный MARGA_PYTHON или PYTHON из окружения, затем `python`, затем `py -3` (Windows) или `python3` (POSIX).
+ * явный DISSONANCE_PYTHON (или устаревший PYTHON/MARGA_PYTHON) из окружения,
+ * затем `python`, затем `py -3` (Windows) или `python3` (POSIX).
  */
 export function candidateList(env = process.env, platform = process.platform) {
   const candidates = [];
-  if (env.MARGA_PYTHON) candidates.push({ command: env.MARGA_PYTHON, args: [] });
-  if (env.PYTHON) candidates.push({ command: env.PYTHON, args: [] });
+  const explicit = env.DISSONANCE_PYTHON || env.MARGA_PYTHON || env.PYTHON;
+  if (explicit) candidates.push({ command: explicit, args: [] });
   candidates.push({ command: "python", args: [] });
   if (platform === "win32") {
     candidates.push({ command: "py", args: ["-3"] });

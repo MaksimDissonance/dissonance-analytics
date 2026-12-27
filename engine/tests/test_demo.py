@@ -616,8 +616,8 @@ def test_cli_demo_writes_audit_matching_build_and_committed_file(tmp_path: Path)
 
 
 def test_committed_template_is_valid_and_matches_cli_generation(tmp_path: Path):
-    committed_path = ROOT / "public" / "template-marga.xlsx"
-    assert committed_path.exists(), "Нужно сгенерировать public/template-marga.xlsx"
+    committed_path = ROOT / "public" / "template-dissonance.xlsx"
+    assert committed_path.exists(), "Нужно сгенерировать public/template-dissonance.xlsx"
 
     audit = calculate_audit(read_workbook(committed_path))
     assert audit["meta"]["company"] == "ООО «Ромашка»"
