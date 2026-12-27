@@ -15,7 +15,7 @@ import { qualityColorByScore } from "@/lib/status";
 import { DriverRow } from "@/components/ui/DriverRow";
 import { MiniStat } from "@/components/ui/MiniStat";
 import { ProgressRing } from "@/components/ui/ProgressRing";
-import { AuditChipToggle } from "@/components/landing/AuditChipToggle";
+import { AuditChipInfo } from "@/components/landing/AuditChipInfo";
 
 /** Hero лендинга: оффер, мини-статистика и «парящая» карточка полной прибыли. */
 export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
@@ -37,7 +37,7 @@ export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
         />
 
         <div className="relative z-10 min-w-0">
-          <AuditChipToggle />
+          <AuditChipInfo />
           <h1 id="landing-title" className="hero-title mt-4 text-ink sm:mt-5">
             Где <span className="text-accent">деньги</span> в ассортименте?
           </h1>
