@@ -48,9 +48,9 @@ export function AuditChipInfo() {
         aria-expanded={open}
         aria-controls={panelId}
         title="Что это значит?"
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted transition-colors hover:border-accent hover:text-accent aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent-soft-ink"
+        className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-white/90 bg-white/75 text-accent-soft-ink shadow-[0_4px_14px_rgba(37,99,235,0.10)] backdrop-blur-md transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_20px_rgba(37,99,235,0.16)] active:translate-y-0 active:scale-95 aria-expanded:border-white aria-expanded:bg-accent-soft aria-expanded:shadow-[0_6px_18px_rgba(37,99,235,0.14)]"
       >
-        <Info size={14} aria-hidden="true" />
+        <Info size={14} strokeWidth={2.2} aria-hidden="true" />
       </button>
 
       <span className="chip chip-accent">
@@ -63,49 +63,67 @@ export function AuditChipInfo() {
           id={panelId}
           role="dialog"
           aria-label="Что такое аудит прибыльности SKU"
-          className="absolute left-0 top-full z-30 mt-2 w-[min(19rem,calc(100vw-4rem))] rounded-[22px] border border-border bg-surface p-4 text-left shadow-[var(--shadow-card)]"
+          className="audit-info-popover absolute left-0 top-full z-30 mt-2.5 w-[min(20rem,calc(100vw-4rem))] overflow-hidden rounded-[26px] border border-white/90 bg-white/95 p-5 text-left shadow-[0_24px_60px_rgba(16,17,20,0.14)] backdrop-blur-xl"
         >
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              buttonRef.current?.focus();
-            }}
-            aria-label="Закрыть пояснение"
-            className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
+          <div
+            className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-accent/10 blur-2xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-16 -left-10 h-28 w-28 rounded-full bg-[#dbeafe]/70 blur-2xl"
+            aria-hidden="true"
+          />
 
-          <p className="text-[0.6rem] font-extrabold uppercase tracking-[0.16em] text-accent">
-            Простыми словами
-          </p>
-          <p className="mt-2 pr-7 text-sm font-extrabold leading-snug text-ink">
-            Что такое аудит прибыльности SKU
-          </p>
-          <p className="mt-2 text-xs leading-relaxed text-muted">
-            Считаем, сколько остаётся от каждого товара после закупки, доставки, склада, сборки и
-            возвратов. Видно, какие SKU зарабатывают, а какие съедают чужую прибыль.
-          </p>
-          <p className="mt-3 rounded-2xl bg-surface-2 px-3 py-2 text-[0.72rem] font-semibold leading-relaxed text-ink">
-            Выручка − закупка − доставка − склад = полная прибыль SKU
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold">
-            <Link
-              href="/app"
-              className="inline-flex items-center gap-1 text-accent no-underline hover:text-accent-hover"
-              onClick={() => setOpen(false)}
-            >
-              Открыть демо-аудит
-              <ArrowRight size={13} aria-hidden="true" />
-            </Link>
-            <a
-              href="#how"
-              className="text-ink no-underline hover:text-accent"
-              onClick={() => setOpen(false)}
-            >
-              Как это работает
-            </a>
+          <div className="relative">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-[0.6rem] font-extrabold uppercase tracking-[0.14em] text-accent-soft-ink">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  Простыми словами
+                </span>
+                <p className="mt-3 text-[0.95rem] font-extrabold leading-snug tracking-[-0.02em] text-ink">
+                  Что такое аудит прибыльности SKU
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  buttonRef.current?.focus();
+                }}
+                aria-label="Закрыть пояснение"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2/80 text-muted transition-colors duration-200 hover:bg-accent-soft hover:text-accent-soft-ink"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="mt-2.5 text-[0.8rem] leading-relaxed text-muted">
+              Считаем, сколько остаётся от каждого товара после закупки, доставки, склада, сборки и
+              возвратов. Видно, какие SKU зарабатывают, а какие съедают чужую прибыль.
+            </p>
+
+            <p className="mt-3.5 rounded-2xl bg-accent-soft/70 px-3.5 py-3 text-[0.74rem] font-semibold leading-relaxed text-accent-soft-ink">
+              Выручка − закупка − доставка − склад = полная прибыль SKU
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold">
+              <Link
+                href="/app"
+                className="inline-flex items-center gap-1 text-accent no-underline transition-colors hover:text-accent-hover"
+                onClick={() => setOpen(false)}
+              >
+                Открыть демо-аудит
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+              <a
+                href="#how"
+                className="text-ink no-underline transition-colors hover:text-accent"
+                onClick={() => setOpen(false)}
+              >
+                Как это работает
+              </a>
+            </div>
           </div>
         </div>
       )}

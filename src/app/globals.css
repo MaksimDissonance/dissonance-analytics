@@ -751,3 +751,20 @@
     padding-bottom: 4px !important;
   }
 }
+
+/* Мягкое появление мини-справки рядом с плашкой «Аудит прибыльности SKU» */
+@keyframes audit-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.audit-info-popover {
+  transform-origin: top left;
+  animation: audit-info-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
