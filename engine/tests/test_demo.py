@@ -447,7 +447,20 @@ def test_demo_user_facing_texts_use_plain_language(demo: dict):
         texts.append((f"pools[{pool['id']}].driverLabel", pool["driverLabel"]))
         texts.append((f"pools[{pool['id']}].method", pool["method"]))
 
-    forbidden = ("аудит", "sku", "драйвер", "маржинальн", "полная маржа", "маржа", "вклад", "аллокац", "пул")
+    forbidden = (
+        "аудит",
+        "sku",
+        "драйвер",
+        "маржинальн",
+        "полная маржа",
+        "маржа",
+        "вклад",
+        "аллокац",
+        "пул",
+        "донор",
+        "звезд",
+        "балласт",
+    )
     for where, text in texts:
         lowered = text.lower()
         for word in forbidden:

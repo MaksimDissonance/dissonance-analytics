@@ -42,7 +42,7 @@ export function KpiGrid({ audit }: { audit: AuditData }) {
       icon: ChartNoAxesCombined,
       value: summary.contributionProfit,
       margin: formatPercent(summary.contributionMargin),
-      hint: "После доставки, сборки, комиссий и возвратов · маржинальная прибыль.",
+      hint: "После доставки, сборки, комиссий и возвратов.",
     },
     {
       key: "allocated",

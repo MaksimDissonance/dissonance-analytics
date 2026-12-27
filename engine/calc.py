@@ -980,7 +980,7 @@ def _build_actions(skus: list[dict[str, Any]]) -> list[dict[str, Any]]:
                         "priority": priority,
                         "title": "Снизить стоимость доставки на 10%",
                         "description": (
-                            f"Доставка по {affected_count} {items_dative(affected_count)} из зоны риска и доноров "
+                            f"Доставка для {affected_count} {items_genitive(affected_count)} из зоны риска и с низкой прибылью "
                             f"стоит {_fmt_money(delivery_base)}. Снижение стоимости доставки на 10% даст около "
                             f"+{_fmt_money(delivery_saving)} прибыли за период. Владелец — Логистика."
                         ),
@@ -1005,7 +1005,7 @@ def _build_actions(skus: list[dict[str, Any]]) -> list[dict[str, Any]]:
                         "title": "Сократить складские расходы на 10%",
                         "description": (
                             f"Склад и сборка забирают заметную долю выручки у {affected_count} "
-                            f"{items_genitive(affected_count)} из зоны риска и доноров ({_fmt_money(storage_base)}). "
+                            f"{items_genitive(affected_count)} из зоны риска и с низкой прибылью ({_fmt_money(storage_base)}). "
                             f"Снижение этих расходов на 10% даст около +{_fmt_money(storage_saving)} прибыли за период. "
                             "Владелец — Склад."
                         ),
