@@ -11,3 +11,9 @@ __pycache__/
 .env
 .env.local
 .env.*.local
+
+# Сборка и покрытие тестов
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo

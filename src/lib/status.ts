@@ -1,0 +1,81 @@
+import type { AuditQuality, SkuStatus } from "./audit-types";
+
+export type StatusTone = "star" | "donor" | "stable" | "risk" | "ballast";
+
+/** Цвета статусов для точек, легенды и SVG-карты (единые для всего интерфейса). */
+export const STATUS_COLORS: Record<SkuStatus, string> = {
+  star: "#2563EB",
+  donor: "#D97706",
+  stable: "#94A3B8",
+  risk: "#E11D48",
+  ballast: "#991B1B",
+};
+
+/** Порядок статусов в легенде: от лучших к худшим. */
+export const STATUS_LEGEND_ORDER: readonly SkuStatus[] = [
+  "star",
+  "donor",
+  "stable",
+  "risk",
+  "ballast",
+];
+
+/** Ключи счётчиков в summary.counts для каждого статуса. */
+export const STATUS_COUNT_KEY: Record<SkuStatus, keyof AuditQualityCounts> = {
+  star: "stars",
+  donor: "donors",
+  stable: "stable",
+  risk: "risk",
+  ballast: "ballast",
+};
+
+export interface AuditQualityCounts {
+  stars: number;
+  donors: number;
+  stable: number;
+  risk: number;
+  ballast: number;
+}
+
+export const STATUS_DESCRIPTIONS: Record<SkuStatus, string> = {
+  star: "Полная маржа от 15% — растят прибыль",
+  donor: "Большая выручка, тонкая маржа — кормят остальных",
+  stable: "Работают ровно, без сюрпризов",
+  risk: "Полная прибыль ниже нуля",
+  ballast: "Минус уже в маржинальной прибыли",
+};
+
+export interface QualityMeta {
+  label: string;
+  color: string;
+  description: string;
+}
+
+export const QUALITY_META: Record<AuditQuality["status"], QualityMeta> = {
+  high: {
+    label: "Данные хорошие",
+    color: "var(--success-ink)",
+    description: "Данные полные: расчёту можно доверять, а допущения перечислены явно.",
+  },
+  medium: {
+    label: "Данные рабочие",
+    color: "var(--warning-ink)",
+    description: "Часть драйверов оценена — выводы верны, но перед решением проверьте допущения.",
+  },
+  low: {
+    label: "Данные требуют проверки",
+    color: "var(--danger)",
+    description: "Много оценок или пропусков — используйте расчёт как первое приближение.",
+  },
+};
+
+export function qualityMeta(status: AuditQuality["status"]): QualityMeta {
+  return QUALITY_META[status] ?? QUALITY_META.medium;
+}
+
+/** Цвет кольца качества по баллу (порог high ≥ 85, medium ≥ 65 — как в спецификации). */
+export function qualityColorByScore(score: number): string {
+  if (score >= 85) return QUALITY_META.high.color;
+  if (score >= 65) return QUALITY_META.medium.color;
+  return QUALITY_META.low.color;
+}
