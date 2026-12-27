@@ -19,6 +19,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from .calc import format_decimal_amount, net_revenue_decimal
 from .io_utils import atomic_write_bytes
 from .models import (
     BASIS_VALUES,
@@ -568,6 +569,20 @@ def _required_text(value: Any, sheet: str, row: int, column: str, label: str) ->
     return text
 
 
+def _row_has_other_data(values: tuple[Any, ...], table: "_Table", primary_column: str) -> bool:
+    """Заполнена ли в строке хотя бы одна значимая колонка, кроме ``primary_column``.
+
+    Нужна, чтобы не пропускать молча строки без кода (sku / pool), в которых есть
+    другие данные: иначе такой пул или товар исчез бы из расчёта и исказил прибыль.
+    """
+    for column, position in table.index.items():
+        if column == primary_column:
+            continue
+        if not _is_empty(values[position]):
+            return True
+    return False
+
+
 def _load_sheets(src: Path) -> dict[str, pd.DataFrame]:
     if not src.exists():
         raise ValidationError(f"Файл не найден: «{src}». Проверьте путь к выгрузке Excel.")
@@ -650,7 +665,12 @@ def _read_sales(sheets: dict[str, pd.DataFrame]) -> list[SalesRow]:
 
         sku = _text(cell("sku"))
         if not sku:
-            # Строки с пустым sku (примечания, пустые строки) пропускаются
+            if _row_has_other_data(values, table, "sku"):
+                raise ValidationError(
+                    f"Лист «{SHEET_SALES}», строка {excel_row}, колонка «sku»: не заполнен код SKU, хотя в строке "
+                    "есть другие данные. Заполните sku или очистите строку."
+                )
+            # Полностью пустые строки (все значимые колонки пусты) пропускаются
             continue
         if sku in seen:
             raise ValidationError(
@@ -688,11 +708,13 @@ def _read_sales(sheets: dict[str, pd.DataFrame]) -> list[SalesRow]:
                 f"«оценка», получено «{data_quality}»."
             )
 
-        net_revenue = numbers["gross_revenue"] - numbers["discount"] - numbers["returns_amount"]
+        # Точная десятичная проверка: 5132.15 − 3745.02 − 1387.13 математически равно 0,
+        # хотя float-вычитание даёт -1e-13 и раньше ложно отклоняло такую строку.
+        net_revenue = net_revenue_decimal(numbers["gross_revenue"], numbers["discount"], numbers["returns_amount"])
         if net_revenue < 0:
             raise ValidationError(
                 f"Лист «{SHEET_SALES}», строка {excel_row} (SKU «{sku}»): выручка нетто отрицательная: "
-                f"gross_revenue − discount − returns_amount = {_fmt_num(net_revenue)} ₽. "
+                f"gross_revenue − discount − returns_amount = {format_decimal_amount(net_revenue)} ₽. "
                 "Уменьшите скидку или сумму возвратов."
             )
 
@@ -740,7 +762,12 @@ def _read_pools(sheets: dict[str, pd.DataFrame]) -> list[CostPoolInput]:
 
         pool_id = _text(cell("pool"))
         if not pool_id:
-            # Строка без кода пула пропускается (примечание или пустая строка)
+            if _row_has_other_data(values, table, "pool"):
+                raise ValidationError(
+                    f"Лист «{SHEET_POOLS}», строка {excel_row}, колонка «pool»: не заполнен код пула, хотя в строке "
+                    "есть другие данные. Заполните pool или очистите строку."
+                )
+            # Полностью пустые строки (все значимые колонки пусты) пропускаются
             continue
         if pool_id in seen:
             raise ValidationError(

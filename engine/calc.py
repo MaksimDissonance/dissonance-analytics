@@ -66,6 +66,25 @@ def round_int(value: float | int) -> int:
     return int(_to_decimal(value).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
+def net_revenue_decimal(
+    gross_revenue: float | int | Decimal,
+    discount: float | int | Decimal,
+    returns_amount: float | int | Decimal,
+) -> Decimal:
+    """Выручка нетто ``gross_revenue − discount − returns_amount`` в точной десятичной арифметике.
+
+    Float-вычитание даёт погрешность (например, 5132.15 − 3745.02 − 1387.13 = -1e-13),
+    поэтому граничные значения (ровно 0) проверяются через Decimal.
+    """
+    return _to_decimal(gross_revenue) - _to_decimal(discount) - _to_decimal(returns_amount)
+
+
+def format_decimal_amount(value: Decimal, digits: int = 2) -> str:
+    """Десятичная сумма для сообщений об ошибках: «-0,01», «-2000,00»."""
+    quant = Decimal(1).scaleb(-digits)
+    return f"{value.quantize(quant, rounding=ROUND_HALF_UP):.{digits}f}".replace(".", ",")
+
+
 def _safe_div(numerator: float, denominator: float) -> float:
     if not denominator:
         return 0.0
@@ -178,11 +197,11 @@ def _validate_row(row: SalesRow, position: int) -> None:
     if row.data_quality not in QUALITY_VALUES:
         raise ValidationError(f"{label}: data_quality должна быть «факт» или «оценка», получено «{row.data_quality}».")
 
-    revenue = float(row.gross_revenue) - float(row.discount) - float(row.returns_amount)
+    revenue = net_revenue_decimal(row.gross_revenue, row.discount, row.returns_amount)
     if revenue < 0:
         raise ValidationError(
-            f"{label}: выручка нетто отрицательная (gross_revenue − discount − returns_amount = {revenue:.2f}). "
-            "Уменьшите скидку или сумму возвратов."
+            f"{label}: выручка нетто отрицательная (gross_revenue − discount − returns_amount = "
+            f"{format_decimal_amount(revenue)}). Уменьшите скидку или сумму возвратов."
         )
 
 
@@ -545,6 +564,7 @@ def _now_iso() -> str:
 
 def _build_quality(
     skus: list[dict[str, Any]],
+    raw_rows: list[_SkuRaw],
     pool_rows: list[_PoolRaw],
     summary: dict[str, Any],
     minute_cost: float,
@@ -552,9 +572,14 @@ def _build_quality(
     count = len(skus)
     total_revenue = summary["revenue"]
 
-    revenue_with_cogs = sum(sku["revenue"] for sku in skus if sku["cogs"] > 0)
+    # Покрытие себестоимости считаем по исходному cogs_total > 0, а не по округлённому
+    # до рублей значению: иначе cogs_total = 0.4 округлится в 0 ₽ и ложно попадёт в пропуски.
+    source_cogs = {raw.sku: float(raw.row.cogs_total) for raw in raw_rows}
+    has_source_cogs = {sku["sku"]: source_cogs[sku["sku"]] > 0 for sku in skus}
+
+    revenue_with_cogs = sum(sku["revenue"] for sku in skus if has_source_cogs[sku["sku"]])
     revenue_fact = sum(sku["revenue"] for sku in skus if sku["dataQuality"] == "факт")
-    missing_cogs = [sku for sku in skus if sku["cogs"] == 0]
+    missing_cogs = [sku for sku in skus if not has_source_cogs[sku["sku"]]]
     estimated = [sku for sku in skus if sku["qualityEstimated"]]
 
     cogs_coverage = _safe_div(revenue_with_cogs, total_revenue)
@@ -1148,7 +1173,7 @@ def calculate_audit(data: AuditInput) -> dict[str, Any]:
     actions = _build_actions(skus)
 
     # --- Качество данных ---
-    quality = _build_quality(skus, pool_rows, summary, minute_cost)
+    quality = _build_quality(skus, raw_rows, pool_rows, summary, minute_cost)
 
     # --- Мета ---
     created_at = data.created_at or _now_iso()

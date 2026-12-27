@@ -274,15 +274,11 @@ def test_modified_minute_cost_changes_assembly_and_profit(template: Path, tmp_pa
     assert audit["summary"]["fullProfit"] == 51580 - 1980
 
 
-def test_blank_sku_rows_are_skipped_and_new_row_is_read(template: Path, tmp_path: Path):
+def test_fully_empty_rows_are_skipped_and_new_row_is_read(template: Path, tmp_path: Path):
     def change(wb):
         ws = wb["Продажи"]
-        # Строка-примечание с пустым sku — должна пропускаться
-        note_row = ws.max_row + 1
-        set_cell(ws, note_row, "name", "Это примечание, не товар")
-        set_cell(ws, note_row, "qty_sold", "текст")
-        # Новая корректная строка
-        new_row = note_row + 1
+        # Строка 4 полностью пустая (между примерами и новой строкой) — должна пропускаться
+        new_row = ws.max_row + 2
         values = {
             "sku": "SKU-003",
             "name": "Термос 1 л",
@@ -315,6 +311,162 @@ def test_blank_sku_rows_are_skipped_and_new_row_is_read(template: Path, tmp_path
     audit = calculate_audit(data)
     assert audit["summary"]["skuCount"] == 3
     assert next(s for s in audit["skus"] if s["sku"] == "SKU-003")["revenue"] == 142000
+
+
+# ---------------------------------------------------------------------------
+# Регрессии ревью: строки без sku/pool, десятичная выручка нетто
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"name": "Это примечание, не товар"},
+        {"qty_sold": 10},
+        {"category": "Одежда", "channel": "Опт"},
+        {"name": "Забыли код", "gross_revenue": 1000, "data_quality": "факт"},
+    ],
+)
+def test_sales_row_with_any_data_but_empty_sku_is_error(template: Path, tmp_path: Path, fields):
+    def change(wb):
+        ws = wb["Продажи"]
+        row = ws.max_row + 1  # строка 4
+        for column, value in fields.items():
+            set_cell(ws, row, column, value)
+
+    path = mutate(template, tmp_path, change, f"sales-no-sku-{len(fields)}-{abs(hash(str(fields))) % 1000}.xlsx")
+    with pytest.raises(ValidationError) as exc:
+        read_workbook(path)
+    message = error_text(exc)
+    assert "Продажи" in message
+    assert "строка 4" in message
+    assert "sku" in message
+    assert "не заполнен код SKU" in message
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"name": "Скрытый пул", "amount": 50000, "driver": "unallocated", "basis": "политика"},
+        {"amount": 1000},
+        {"driver": "pick_pack_min"},
+        {"name": "Только название"},
+        {"comment": "примечание к строке"},
+    ],
+)
+def test_expense_row_with_any_data_but_empty_pool_is_error(template: Path, tmp_path: Path, fields):
+    def change(wb):
+        ws = wb["Расходы"]
+        row = ws.max_row + 1  # строка 5
+        for column, value in fields.items():
+            set_cell(ws, row, column, value)
+
+    path = mutate(template, tmp_path, change, f"expense-no-pool-{abs(hash(str(fields))) % 1000}.xlsx")
+    with pytest.raises(ValidationError) as exc:
+        read_workbook(path)
+    message = error_text(exc)
+    assert "Расходы" in message
+    assert "строка 5" in message
+    assert "pool" in message
+    assert "не заполнен код пула" in message
+
+
+def test_fully_empty_rows_in_expenses_are_skipped(template: Path, tmp_path: Path):
+    def change(wb):
+        ws = wb["Расходы"]
+        # Строка 5 пустая, строка 6 — новый корректный пул
+        row = ws.max_row + 2
+        values = {
+            "pool": "warehouse_bonus",
+            "name": "Премии складской команды",
+            "amount": 5000,
+            "driver": "pick_pack_min",
+            "basis": "оценка",
+            "comment": "",
+        }
+        for column, value in values.items():
+            set_cell(ws, row, column, value)
+
+    path = mutate(template, tmp_path, change)
+    data = read_workbook(path)
+    assert [pool.pool for pool in data.pools] == ["warehouse", "warehouse_labor", "admin_it", "warehouse_bonus"]
+    audit = calculate_audit(data)
+    assert audit["summary"]["allocatedIndirect"] == 45000 + 12000 + 5000
+    assert audit["summary"]["unallocatedIndirect"] == 30000
+
+
+def test_zero_net_revenue_with_decimal_fractions_is_accepted_from_excel(template: Path, tmp_path: Path):
+    def change(wb):
+        ws = wb["Продажи"]
+        row = find_row(ws, "sku", "SKU-001")
+        values = {
+            "gross_revenue": 5132.15,
+            "discount": 3745.02,
+            "returns_qty": 0,
+            "returns_amount": 1387.13,
+            "cogs_total": 0,
+            "delivery_cost": 0,
+            "commission_amount": 0,
+            "packaging_cost": 0,
+            "return_processing_cost": 0,
+            "other_variable_cost": 0,
+            "pick_pack_min": 0,
+            "storage_m2": 0,
+            "volume_l": 0,
+            "avg_stock_qty": 0,
+            "days_in_stock": 0,
+        }
+        for column, value in values.items():
+            set_cell(ws, row, column, value)
+
+    path = mutate(template, tmp_path, change)
+    data = read_workbook(path)
+    audit = calculate_audit(data)
+    s1 = next(s for s in audit["skus"] if s["sku"] == "SKU-001")
+    # 5132.15 − 3745.02 − 1387.13 = 0 (математически), не отрицательная выручка
+    assert s1["revenue"] == 0
+    assert isinstance(s1["revenue"], int)
+    assert s1["grossRevenue"] == 5132
+    assert s1["discount"] == 3745
+    assert s1["returnsAmount"] == 1387
+    assert s1["grossProfit"] == 0
+    assert s1["grossMargin"] == 0
+    assert s1["fullProfit"] == 0
+    assert s1["status"] == "stable"
+    json.dumps(audit, allow_nan=False)
+
+
+def test_tiny_negative_net_revenue_is_rejected_from_excel(template: Path, tmp_path: Path):
+    # 100.30 − 40.10 − 60.21 = -0.01 — настоящая отрицательная выручка
+    def change(wb):
+        ws = wb["Продажи"]
+        row = find_row(ws, "sku", "SKU-002")
+        values = {
+            "gross_revenue": 100.30,
+            "discount": 40.10,
+            "returns_qty": 0,
+            "returns_amount": 60.21,
+            "cogs_total": 0,
+            "delivery_cost": 0,
+            "commission_amount": 0,
+            "packaging_cost": 0,
+            "return_processing_cost": 0,
+            "other_variable_cost": 0,
+            "pick_pack_min": 0,
+            "storage_m2": 0,
+            "volume_l": 0,
+            "avg_stock_qty": 0,
+            "days_in_stock": 0,
+        }
+        for column, value in values.items():
+            set_cell(ws, row, column, value)
+
+    path = mutate(template, tmp_path, change)
+    with pytest.raises(ValidationError) as exc:
+        read_workbook(path)
+    message = error_text(exc)
+    assert "Продажи" in message and "строка 3" in message and "SKU-002" in message
+    assert "выручка нетто отрицательная" in message.lower()
+    assert "-0,01" in message
 
 
 def test_instruction_sheet_is_ignored(template: Path, tmp_path: Path):

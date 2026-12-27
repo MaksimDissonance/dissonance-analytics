@@ -1144,3 +1144,129 @@ def test_calculate_rejects_negative_values_and_nan():
 
     with pytest.raises(ValidationError):
         calculate_audit(make_input(sales=[make_row(cogs_total=float("inf"))]))
+
+
+# ---------------------------------------------------------------------------
+# Регрессии ревью: десятичная выручка нетто и покрытие себестоимости по исходным данным
+# ---------------------------------------------------------------------------
+
+def test_zero_net_revenue_with_decimal_fractions_is_accepted():
+    # Математически 5132.15 − 3745.02 − 1387.13 = 0, но во float это -1e-13.
+    row = make_row(
+        sku="ZERO-DEC",
+        qty_sold=10,
+        gross_revenue=5132.15,
+        discount=3745.02,
+        returns_qty=1,
+        returns_amount=1387.13,
+        cogs_total=0,
+        delivery_cost=0,
+        commission_amount=0,
+        packaging_cost=0,
+        return_processing_cost=0,
+        other_variable_cost=0,
+        pick_pack_min=0,
+        storage_m2=0,
+        volume_l=0,
+        avg_stock_qty=0,
+        days_in_stock=0,
+        data_quality="факт",
+    )
+    audit = calculate_audit(make_input(sales=[row], pools=[]))
+    sku = audit["skus"][0]
+    assert sku["grossRevenue"] == 5132
+    assert sku["discount"] == 3745
+    assert sku["returnsAmount"] == 1387
+    assert sku["revenue"] == 0
+    assert isinstance(sku["revenue"], int) and not isinstance(sku["revenue"], bool)
+    assert sku["grossProfit"] == 0
+    assert sku["grossMargin"] == 0
+    assert sku["fullProfit"] == 0
+    assert sku["status"] == "stable"
+    assert audit["summary"]["revenue"] == 0
+    assert math.copysign(1.0, audit["summary"]["fullMargin"]) == 1.0  # не -0.0
+    json.dumps(audit, allow_nan=False)
+
+
+def test_zero_net_revenue_another_float_trap_is_accepted():
+    # 100.30 − 40.10 − 60.20 во float даёт -3.55e-15
+    row = make_row(
+        sku="ZERO-DEC-2",
+        qty_sold=5,
+        gross_revenue=100.30,
+        discount=40.10,
+        returns_amount=60.20,
+        returns_qty=0,
+        cogs_total=0,
+        delivery_cost=0,
+        commission_amount=0,
+        packaging_cost=0,
+        return_processing_cost=0,
+        other_variable_cost=0,
+        pick_pack_min=0,
+        storage_m2=0,
+        volume_l=0,
+        avg_stock_qty=0,
+        days_in_stock=0,
+        data_quality="факт",
+    )
+    audit = calculate_audit(make_input(sales=[row], pools=[]))
+    assert audit["skus"][0]["revenue"] == 0
+    assert audit["skus"][0]["grossMargin"] == 0
+
+
+def test_tiny_negative_net_revenue_is_still_rejected():
+    # 100.30 − 40.10 − 60.21 = -0.01 — настоящий минус, его нужно отклонить
+    row = make_row(
+        sku="NEG-DEC",
+        qty_sold=5,
+        gross_revenue=100.30,
+        discount=40.10,
+        returns_amount=60.21,
+        returns_qty=0,
+        cogs_total=0,
+        delivery_cost=0,
+        commission_amount=0,
+        packaging_cost=0,
+        return_processing_cost=0,
+        other_variable_cost=0,
+        pick_pack_min=0,
+        storage_m2=0,
+        volume_l=0,
+        avg_stock_qty=0,
+        days_in_stock=0,
+        data_quality="факт",
+    )
+    with pytest.raises(ValidationError) as exc:
+        calculate_audit(make_input(sales=[row], pools=[]))
+    message = str(exc.value)
+    assert "NEG-DEC" in message and "выручка нетто отрицательная" in message.lower()
+    assert "-0,01" in message
+
+
+def test_cogs_coverage_uses_source_cogs_not_rounded_value():
+    # cogs_total = 0.4 округляется до 0 ₽, но себестоимость в исходнике заполнена (> 0)
+    tiny_cogs = make_row(sku="TINY-COGS", cogs_total=0.4)
+    normal = make_row(sku="NORMAL-COGS", cogs_total=50000)
+    audit = calculate_audit(make_input(sales=[tiny_cogs, normal], pools=[]))
+
+    tiny = sku_by_id(audit, "TINY-COGS")
+    assert tiny["cogs"] == 0  # в деньгах по-прежнему 0 ₽ после округления
+
+    coverage = {item["key"]: item for item in audit["quality"]["coverage"]}
+    assert coverage["cogs"]["value"] == 1.0
+
+    missing_issues = [issue for issue in audit["quality"]["issues"] if "себестоимост" in issue["title"].lower()]
+    assert missing_issues == []
+
+
+def test_zero_source_cogs_is_still_flagged_missing():
+    no_cogs = make_row(sku="NO-COGS", cogs_total=0)
+    normal = make_row(sku="NORMAL-COGS", cogs_total=50000)
+    audit = calculate_audit(make_input(sales=[no_cogs, normal], pools=[]))
+
+    coverage = {item["key"]: item for item in audit["quality"]["coverage"]}
+    assert coverage["cogs"]["value"] == 0.5
+    issue = next(i for i in audit["quality"]["issues"] if "себестоимост" in i["title"].lower())
+    assert issue["skuIds"] == ["NO-COGS"]
+    assert issue["severity"] == "warning"
