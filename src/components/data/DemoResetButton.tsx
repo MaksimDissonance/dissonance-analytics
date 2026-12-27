@@ -10,6 +10,17 @@ type ResetState =
   | { kind: "success" }
   | { kind: "error"; message: string };
 
+export interface DemoResetButtonProps {
+  /** Текст кнопки в покое. */
+  label?: string;
+  /** Текст кнопки во время запроса. */
+  loadingLabel?: string;
+  /** Куда перейти после успеха (например, «/app» со страницы загрузки). */
+  redirectTo?: string;
+  /** Классы кнопки: заменяют оформление по умолчанию. */
+  buttonClassName?: string;
+}
+
 function extractError(payload: unknown): string | null {
   if (payload && typeof payload === "object" && "error" in payload) {
     const value = (payload as { error?: unknown }).error;
@@ -19,10 +30,15 @@ function extractError(payload: unknown): string | null {
 }
 
 /**
- * Возвращает демо-набор: POST /api/demo → router.refresh().
- * Если маршрут ещё не подключён (404) или вернул ошибку, показываем понятное сообщение.
+ * Возвращает демо-набор: POST /api/demo → router.refresh() (и переход, если задан redirectTo).
+ * Если маршрут недоступен (404) или вернул ошибку, показываем понятное сообщение.
  */
-export function DemoResetButton() {
+export function DemoResetButton({
+  label = "Вернуть демо-набор",
+  loadingLabel = "Возвращаем демо-набор…",
+  redirectTo,
+  buttonClassName = "btn btn-outline max-sm:w-full",
+}: DemoResetButtonProps = {}) {
   const router = useRouter();
   const [state, setState] = useState<ResetState>({ kind: "idle" });
 
@@ -43,7 +59,7 @@ export function DemoResetButton() {
           setState({
             kind: "error",
             message:
-              "Сброс демо-набора пока недоступен: серверный маршрут /api/demo ещё не подключён. Попробуйте позже.",
+              "Сброс демо-набора недоступен: сервер не нашёл маршрут /api/demo. Перезапустите приложение и попробуйте ещё раз.",
           });
           return;
         }
@@ -57,6 +73,9 @@ export function DemoResetButton() {
       }
 
       setState({ kind: "success" });
+      if (redirectTo) {
+        router.push(redirectTo);
+      }
       router.refresh();
     } catch {
       setState({
@@ -76,21 +95,23 @@ export function DemoResetButton() {
         onClick={handleReset}
         disabled={loading}
         aria-busy={loading}
-        className="btn btn-outline max-sm:w-full"
+        className={buttonClassName}
       >
         {loading ? (
           <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
         ) : (
           <RotateCcw size={16} aria-hidden="true" />
         )}
-        {loading ? "Возвращаем демо-набор…" : "Вернуть демо-набор"}
+        {loading ? loadingLabel : label}
       </button>
 
       <div aria-live="polite" className="w-full">
         {state.kind === "success" && (
           <p className="flex items-start gap-1.5 text-xs font-semibold leading-relaxed text-success-ink">
             <CheckCircle2 size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Демо-набор восстановлен — данные на странице обновляются.
+            {redirectTo
+              ? "Демо-набор восстановлен — открываем обзор…"
+              : "Демо-набор восстановлен — данные на странице обновляются."}
           </p>
         )}
         {state.kind === "error" && (

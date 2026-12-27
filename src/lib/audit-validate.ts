@@ -100,3 +100,17 @@ export function isAuditData(value: unknown): value is AuditData {
 
   return true;
 }
+
+/**
+ * Проверка свежего результата Python-движка перед заменой активного аудита.
+ * Строже, чем `isAuditData` для чтения: нужен хотя бы один SKU, заполненные
+ * компания и период и известный источник. Битый JSON не должен попасть в `data/`.
+ */
+export function validateAuditShape(data: unknown): data is AuditData {
+  if (!isAuditData(data)) return false;
+  const { meta, skus } = data;
+  if (meta.company.trim() === "" || meta.period.trim() === "") return false;
+  if (meta.source !== "demo" && meta.source !== "upload") return false;
+  if (skus.length === 0) return false;
+  return true;
+}

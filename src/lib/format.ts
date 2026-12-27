@@ -124,6 +124,17 @@ export function formatDateRu(iso: string): string {
   }).format(date);
 }
 
+/** Размер файла: `512 Б`, `15,4 КБ`, `2,3 МБ`. */
+export function formatBytes(bytes: number): string {
+  if (!isFiniteNumber(bytes) || bytes < 0) return DASH;
+  if (bytes < 1024) return `${Math.round(bytes)}${NBSP}Б`;
+  const kb = bytes / 1024;
+  const kbRounded = Math.round(kb * 10) / 10;
+  if (kbRounded < 1024) return `${withComma(trimFraction(kbRounded.toFixed(1)))}${NBSP}КБ`;
+  const mb = kb / 1024;
+  return `${withComma(trimFraction(mb.toFixed(1)))}${NBSP}МБ`;
+}
+
 /** Доли переводятся в проценты: `0.107664` → `10,8%`. */
 export function formatPercent(
   fraction: number,

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isAuditData } from "./audit-validate";
+import { isAuditData, validateAuditShape } from "./audit-validate";
 
 function readDemo(): unknown {
   const file = path.join(process.cwd(), "data", "audit-current.json");
@@ -69,5 +69,44 @@ describe("isAuditData", () => {
     const broken = demoRecord();
     (broken.quality as Record<string, unknown>).score = "90";
     expect(isAuditData(broken)).toBe(false);
+  });
+});
+
+describe("validateAuditShape", () => {
+  it("accepts the real demo audit file", () => {
+    expect(validateAuditShape(readDemo())).toBe(true);
+  });
+
+  it("rejects an empty SKU list even if the rest of the document is valid", () => {
+    const empty = demoRecord();
+    empty.skus = [];
+    expect(isAuditData(empty)).toBe(true);
+    expect(validateAuditShape(empty)).toBe(false);
+  });
+
+  it("requires non-empty company and period", () => {
+    const noCompany = demoRecord();
+    (noCompany.meta as Record<string, unknown>).company = "   ";
+    expect(validateAuditShape(noCompany)).toBe(false);
+
+    const noPeriod = demoRecord();
+    (noPeriod.meta as Record<string, unknown>).period = "";
+    expect(validateAuditShape(noPeriod)).toBe(false);
+  });
+
+  it("requires a known source", () => {
+    const wrongSource = demoRecord();
+    (wrongSource.meta as Record<string, unknown>).source = "unknown";
+    expect(validateAuditShape(wrongSource)).toBe(false);
+
+    const upload = demoRecord();
+    (upload.meta as Record<string, unknown>).source = "upload";
+    expect(validateAuditShape(upload)).toBe(true);
+  });
+
+  it("rejects anything that is not a valid audit document", () => {
+    expect(validateAuditShape(null)).toBe(false);
+    expect(validateAuditShape({ meta: { company: "ООО «Ромашка»", period: "2026" } })).toBe(false);
+    expect(validateAuditShape("[]")).toBe(false);
   });
 });

@@ -4,13 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "setup": "node scripts/setup-python.mjs",
+    "predev": "node scripts/setup-python.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:engine": "node scripts/test-python.mjs"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^6.0.0",

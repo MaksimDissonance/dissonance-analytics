@@ -7,6 +7,9 @@ __pycache__/
 *.pyc
 .marga-work/
 
+# Временные файлы атомарной записи активного аудита
+data/.audit-current.*.tmp
+
 # Переменные окружения
 .env
 .env.local

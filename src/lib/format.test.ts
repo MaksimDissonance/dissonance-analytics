@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatBytes,
   formatCompactMoney,
   formatDateRu,
   formatMoney,
@@ -166,6 +167,26 @@ describe("formatDateRu", () => {
 
   it("returns a dash for an invalid date", () => {
     expect(formatDateRu("not-a-date")).toBe("—");
+  });
+});
+
+describe("formatBytes", () => {
+  it("formats bytes, kilobytes and megabytes with a comma and no trailing zeros", () => {
+    expect(formatBytes(0)).toBe(`0${NBSP}Б`);
+    expect(formatBytes(512)).toBe(`512${NBSP}Б`);
+    expect(formatBytes(1024)).toBe(`1${NBSP}КБ`);
+    expect(formatBytes(1536)).toBe(`1,5${NBSP}КБ`);
+    expect(formatBytes(10 * 1024 * 1024)).toBe(`10${NBSP}МБ`);
+    expect(formatBytes(2.34 * 1024 * 1024)).toBe(`2,3${NBSP}МБ`);
+  });
+
+  it("promotes values that round up to the next unit", () => {
+    expect(formatBytes(1024 * 1024 - 1)).toBe(`1${NBSP}МБ`);
+  });
+
+  it("returns a dash for negative or non-finite values", () => {
+    expect(formatBytes(-1)).toBe("—");
+    expect(formatBytes(Number.NaN)).toBe("—");
   });
 });
 
