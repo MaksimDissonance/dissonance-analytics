@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, pluralRu } from "@/lib/format";
 
 /** Лимит совпадает с серверной проверкой POST /api/import. */
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -34,7 +34,7 @@ type ImportState =
   | { kind: "error"; message: string };
 
 const DEFAULT_ERROR =
-  "Не удалось обработать файл. Проверьте, что это выгрузка по шаблону «Диссонанс Analytics», и попробуйте ещё раз.";
+  "Не удалось обработать файл. Проверьте, что это файл по шаблону «Диссонанс Analytics», и попробуйте ещё раз.";
 
 function extractError(payload: unknown): string | null {
   if (payload && typeof payload === "object" && "error" in payload) {
@@ -68,7 +68,7 @@ function extractMeta(payload: unknown): ImportMeta | null {
 
 function validateFile(file: File): string | null {
   if (!file.name.trim().toLowerCase().endsWith(".xlsx")) {
-    return "Это не файл Excel .xlsx. Скачайте шаблон «Диссонанс Analytics» и сохраните выгрузку как книгу Excel (.xlsx).";
+    return "Проверьте, что это файл по шаблону «Диссонанс Analytics»: нужен Excel .xlsx. Скачайте шаблон и сохраните выгрузку как книгу Excel (.xlsx).";
   }
   if (file.size <= 0) {
     return "Файл пустой (0 байт). Проверьте, что книга сохранена с данными, и попробуйте ещё раз.";
@@ -216,21 +216,21 @@ export function ImportForm() {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <p className="eyebrow">Файл выгрузки</p>
+          <p className="eyebrow">Файл с данными</p>
           <h2
             id="import-form-title"
             className="mt-2 text-[1.5rem] leading-tight text-ink sm:text-[1.7rem]"
           >
-            Загрузите выгрузку
+            Загрузите файл
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
             Excel (.xlsx) по шаблону «Диссонанс Analytics», до 10 МБ. Расчёт займёт несколько секунд и заменит
-            текущий аудит.
+            текущий расчёт.
           </p>
         </div>
         <a href="/template-dissonance.xlsx" download className="btn btn-soft btn-sm shrink-0 max-sm:self-start">
           <Download size={15} aria-hidden="true" />
-          Шаблон
+          Скачать шаблон Excel
         </a>
       </div>
 
@@ -329,8 +329,8 @@ export function ImportForm() {
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-ink">Считаем прибыльность…</p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                Раскладываем выручку на себестоимость, логистику, склад и сборку. Обычно это
-                занимает несколько секунд.
+                Раскладываем выручку на закупку, логистику, склад и сборку. Обычно это занимает
+                несколько секунд.
               </p>
             </div>
           </div>
@@ -348,10 +348,11 @@ export function ImportForm() {
               <CircleCheck size={20} />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-ink">Аудит готов. Открываем обзор…</p>
+              <p className="text-sm font-extrabold text-ink">Расчёт готов. Открываем обзор…</p>
               {state.kind === "success" && state.meta && (
                 <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                  {state.meta.company} · {state.meta.period} · {state.meta.skuCount} SKU
+                  {state.meta.company} · {state.meta.period} · {state.meta.skuCount}{" "}
+                  {pluralRu(state.meta.skuCount, "товар", "товара", "товаров")}
                 </p>
               )}
             </div>
@@ -374,9 +375,9 @@ export function ImportForm() {
                 {state.message}
               </p>
               <p className="mt-2.5 text-xs leading-relaxed text-muted">
-                Проверьте, что файл сделан по шаблону «Диссонанс Analytics»: на месте листы «Параметры»,
-                «Продажи» и «Расходы», колонки не переименованы, а в числовых ячейках нет пустых
-                значений, текста и отрицательных сумм.
+                Проверьте, что файл сделан по шаблону «Диссонанс Analytics»: на месте листы
+                «Параметры», «Продажи» и «Расходы», колонки не переименованы, а в числовых ячейках
+                нет пустых значений, текста и отрицательных сумм.
               </p>
               {file && (
                 <button
@@ -396,8 +397,7 @@ export function ImportForm() {
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
         <p className="text-xs leading-relaxed text-muted sm:max-w-[320px]">
-          Новый расчёт заменит текущий аудит. Если в файле ошибка, активный аудит останется
-          прежним.
+          Новый расчёт заменит текущий. Если в файле ошибка, активный расчёт останется прежним.
         </p>
         <button
           type="submit"
@@ -412,7 +412,7 @@ export function ImportForm() {
           ) : (
             <Calculator size={18} aria-hidden="true" />
           )}
-          {uploading ? "Считаем…" : succeeded ? "Аудит готов" : "Запустить аудит"}
+          {uploading ? "Считаем…" : succeeded ? "Расчёт готов" : "Запустить расчёт"}
         </button>
       </div>
     </form>

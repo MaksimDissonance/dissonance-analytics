@@ -32,31 +32,54 @@ import { DemoResetButton } from "@/components/data/DemoResetButton";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Данные и допущения",
+  title: "Откуда взялись цифры",
   description:
-    "Качество данных, покрытие, пулы косвенных расходов, проверки и допущения активного аудита.",
+    "Как считаем прибыль, полнота данных, распределение расходов склада и зарплат, что проверили и что приняли в расчёте.",
 };
 
 const METHOD_NOTES: ReadonlyArray<{ title: string; text: string }> = [
   {
     title: "Три слоя прибыли",
-    text: "Валовая прибыль = выручка нетто − себестоимость. Маржинальная = валовая − переменные расходы (упаковка, сборка, доставка, комиссии, обработка возвратов, прочие). Полная = маржинальная − распределённые постоянные расходы (хранение и постоянный ФОТ склада).",
+    text: "Прибыль после закупки (валовая прибыль) = выручка без НДС, скидок и возвратов − закупка. Прибыль после переменных расходов (маржинальная прибыль) = прибыль после закупки − упаковка, сборка, доставка, комиссии, обработка возвратов и прочие переменные расходы. Прибыль после склада (полная прибыль) = прибыль после переменных расходов − расходы склада и постоянные зарплаты склада.",
   },
   {
-    title: "Драйвер area_days",
-    text: "Пул «Склад» распределяется пропорционально площади хранения × дням запаса. Если площадь не заполнена (storage_m2 ≤ 0), она оценивается по объёму: volume_l × avg_stock_qty × days_in_stock / 1000, а SKU помечается как «оценка».",
+    title: "Склад: площадь и дни хранения",
+    text: "Расходы склада делим между товарами пропорционально площади хранения × дням запаса (area_days). Если площадь не заполнена (storage_m2 ≤ 0), оцениваем её по объёму: volume_l × avg_stock_qty × days_in_stock / 1000, а товар помечаем как «оценка».",
   },
   {
-    title: "Драйвер pick_pack_min",
-    text: "Пул складского персонала распределяется пропорционально минутам сборки и упаковки. Стоимость минуты берётся из параметров выгрузки.",
+    title: "Сборка: минуты и зарплаты",
+    text: "Постоянные зарплаты склада делим между товарами пропорционально минутам сборки и упаковки (pick_pack_min). Стоимость минуты берём из листа «Параметры» вашей выгрузки.",
   },
   {
-    title: "Нераспределённые расходы",
-    text: "Пул с драйвером unallocated (административные, IT и прочие расходы периода) не распределяется на SKU и не уменьшает полную прибыль товара — он остаётся на уровне компании.",
+    title: "Что не относим на товары",
+    text: "Административные, IT и прочие расходы компании (unallocated) не относим на товары — они остаются на уровне компании и не уменьшают прибыль после склада по товару.",
   },
   {
-    title: "Сценарии без прогноза спроса",
-    text: "В сценариях «что если» цена, закупка и доставка меняют прибыль при прежних объёмах продаж. Исключение SKU не убирает постоянные пулы — они перераспределяются на оставшиеся товары, поэтому вывод SKU с положительным вкладом уменьшает прибыль.",
+    title: "Что будет, если… — без прогноза спроса",
+    text: "В сценариях «что если» цена, закупка и доставка меняют прибыль при прежних объёмах продаж. Если исключить товар, расходы склада и зарплат не исчезают — они перераспределяются на оставшиеся товары. Поэтому вывод товара, который приносит прибыль после переменных расходов, уменьшает общую прибыль.",
+  },
+];
+
+const FINANCE_TERMS: ReadonlyArray<{ term: string; text: string }> = [
+  {
+    term: "Валовая прибыль (gross profit)",
+    text: "Прибыль после закупки: выручка без НДС, скидок и возвратов минус закупка — себестоимость проданных товаров (COGS).",
+  },
+  {
+    term: "Маржинальная прибыль (contribution margin)",
+    text: "Прибыль после переменных расходов: после доставки, сборки, упаковки, комиссий и обработки возвратов.",
+  },
+  {
+    term: "Полная прибыль",
+    text: "Прибыль после склада и постоянных зарплат: после распределения косвенных расходов (overhead). Административные и IT-расходы остаются на уровне компании.",
+  },
+  {
+    term: "Драйвер (база распределения)",
+    text: "Показатель, по которому общие расходы делим между товарами: площадь и дни хранения, минуты сборки и упаковки.",
+  },
+  {
+    term: "SKU",
+    text: "Товарная позиция, артикул — одна строка на листе «Продажи».",
   },
 ];
 
@@ -79,7 +102,7 @@ function IssueCard({ issue }: { issue: QualityIssue }) {
           <p className="text-sm font-extrabold leading-snug text-ink">{issue.title}</p>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">{issue.description}</p>
           {issue.skuIds.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="SKU, которых касается замечание">
+            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Товары, которых касается замечание">
               {issue.skuIds.map((code) => (
                 <li key={code}>
                   <Link
@@ -119,18 +142,18 @@ function PoolMobileCard({ pool }: { pool: CostPool }) {
         </div>
         <div className="min-w-0">
           <dt className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-muted">
-            Распределено
+            Отнесено на товары
           </dt>
           <dd
             className="mt-1 font-extrabold num"
             style={{ color: pool.allocated === 0 ? "var(--muted)" : "var(--ink)" }}
           >
-            {pool.allocated === 0 ? "не распределён" : formatMoney(pool.allocated)}
+            {pool.allocated === 0 ? "не отнесено" : formatMoney(pool.allocated)}
           </dd>
         </div>
         <div className="col-span-2 min-w-0">
           <dt className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-muted">
-            Драйвер
+            По какому показателю
           </dt>
           <dd className="mt-1 font-semibold text-ink">
             {pool.driverLabel}{" "}
@@ -151,7 +174,7 @@ export default async function DataPage() {
     return (
       <NoAuditState
         eyebrow="Данные"
-        description="Здесь появятся качество данных, покрытие, пулы косвенных расходов, проверки и допущения — как только будет активный аудит."
+        description="Здесь появятся полнота данных, покрытие, распределение расходов склада и зарплат, что проверили и что приняли в расчёте — как только будет активный расчёт."
       />
     );
   }
@@ -167,8 +190,8 @@ export default async function DataPage() {
 
   const qualitySummary =
     estimatedSkus.length > 0
-      ? `Из ${skus.length} ${pluralRu(skus.length, "SKU", "SKU", "SKU")} ${estimatedSkus.length} ${pluralRu(estimatedSkus.length, "рассчитан", "рассчитаны", "рассчитаны")} по оценке — это ${formatPercent(estimatedShare, 0)} выручки. Остальные опираются на фактические драйверы.`
-      : `Все ${skus.length} ${pluralRu(skus.length, "SKU", "SKU", "SKU")} рассчитаны по фактическим драйверам.`;
+      ? `Из ${skus.length} ${pluralRu(skus.length, "товара", "товаров", "товаров")} ${estimatedSkus.length} ${pluralRu(estimatedSkus.length, "рассчитан", "рассчитаны", "рассчитаны")} по оценке — это ${formatPercent(estimatedShare, 0)} выручки. Остальные опираются на фактические показатели.`
+      : `Все ${skus.length} ${pluralRu(skus.length, "товар", "товара", "товаров")} рассчитаны по фактическим показателям.`;
 
   return (
     <div className="container-page py-5 sm:py-8">
@@ -182,12 +205,12 @@ export default async function DataPage() {
             Откуда взялись <span className="text-accent">цифры</span>
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-            Управленческая оценка: каждое допущение можно проверить и заменить фактом.
+            Каждое число можно проверить: вот что мы учли и какие данные стоит уточнить.
           </p>
           <p className="mt-2 text-xs leading-relaxed text-muted">
             {meta.company} · {meta.period} ·{" "}
             {meta.source === "demo" ? "демо-набор" : "загруженные данные"} · дата расчёта{" "}
-            {formatDateRu(meta.createdAt)} · методика v{meta.methodologyVersion}
+            {formatDateRu(meta.createdAt)} · версия расчёта v{meta.methodologyVersion}
           </p>
         </div>
 
@@ -207,7 +230,7 @@ export default async function DataPage() {
         </div>
       </header>
 
-      {/* Качество данных */}
+      {/* Полнота данных */}
       <section
         aria-labelledby="quality-hero-title"
         className="hero-panel mt-6 grid gap-7 p-5 sm:p-8 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:p-10"
@@ -225,10 +248,10 @@ export default async function DataPage() {
             color={qMeta.color}
             display={String(quality.score)}
             suffix="/100"
-            ariaLabel={`Оценка качества данных: ${quality.score} из 100`}
+            ariaLabel={`Оценка полноты данных: ${quality.score} из 100`}
           />
           <div className="min-w-0">
-            <p className="eyebrow">Качество данных</p>
+            <p className="eyebrow">Полнота данных</p>
             <h2
               id="quality-hero-title"
               className="mt-2 text-[1.65rem] leading-[1.08] text-ink sm:text-[1.95rem]"
@@ -242,18 +265,19 @@ export default async function DataPage() {
         <div className="relative z-10 min-w-0">
           <p className="text-base leading-relaxed text-ink sm:text-[1.05rem]">{qualitySummary}</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Распределено {formatMoney(summary.allocatedIndirect)} из {formatMoney(poolsTotal)}{" "}
-            постоянных расходов. Пройдено {passedChecks} из {quality.checks.length} проверок
-            целостности.
+            На товары отнесено {formatMoney(summary.allocatedIndirect)} из {formatMoney(poolsTotal)}{" "}
+            расходов склада и зарплат. Пройдено {passedChecks} из {quality.checks.length} проверок
+            данных.
           </p>
 
           <dl className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-border bg-surface/85 px-4 py-3">
               <dt className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-muted">
-                Оценка драйверов
+                Оценка показателей
               </dt>
               <dd className="mt-1 text-lg font-extrabold leading-tight text-ink num">
-                {estimatedSkus.length} SKU
+                {estimatedSkus.length}{" "}
+                {pluralRu(estimatedSkus.length, "товар", "товара", "товаров")}
               </dd>
               <dd className="text-xs font-semibold text-muted num">
                 {formatPercent(estimatedShare, 0)} выручки
@@ -261,7 +285,7 @@ export default async function DataPage() {
             </div>
             <div className="rounded-2xl border border-border bg-surface/85 px-4 py-3">
               <dt className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-muted">
-                Распределено пулов
+                Отнесено на товары
               </dt>
               <dd className="mt-1 text-lg font-extrabold leading-tight text-ink num">
                 {formatPercent(allocatedShare, 0)}
@@ -273,7 +297,7 @@ export default async function DataPage() {
             </div>
             <div className="rounded-2xl border border-border bg-surface/85 px-4 py-3">
               <dt className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-muted">
-                Проверки
+                Что проверили
               </dt>
               <dd className="mt-1 text-lg font-extrabold leading-tight text-ink num">
                 {passedChecks} из {quality.checks.length}
@@ -359,22 +383,22 @@ export default async function DataPage() {
         </section>
       </div>
 
-      {/* Пулы косвенных расходов */}
+      {/* Распределение расходов */}
       <section aria-labelledby="pools-title" className="card mt-5 overflow-hidden">
         <div className="p-5 pb-0 sm:p-6 sm:pb-0">
-          <p className="eyebrow">Постоянные расходы</p>
+          <p className="eyebrow">Расходы склада и зарплат</p>
           <h2 id="pools-title" className="mt-2 text-[1.45rem] leading-tight text-ink sm:text-[1.65rem]">
-            Пулы и драйверы распределения
+            Как распределяются расходы
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-            Каждый распределяемый пул делится между SKU по своему драйверу. Нераспределённые пулы
-            остаются на уровне компании.
+            Каждая группа расходов делится между товарами по своему показателю. Административные и
+            IT-расходы остаются на уровне компании.
           </p>
         </div>
 
         {pools.length === 0 ? (
           <p className="p-5 text-sm leading-relaxed text-muted sm:p-6">
-            Пулов косвенных расходов нет — распределение не требуется.
+            Групп расходов нет — распределение не требуется.
           </p>
         ) : (
           <>
@@ -382,24 +406,25 @@ export default async function DataPage() {
             <div className="mt-4 hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[960px] border-collapse text-left text-sm">
                 <caption className="sr-only">
-                  Пулы косвенных расходов: сумма, драйвер, метод, база и распределённая сумма
+                  Распределение расходов: группа и как распределяем, сумма, показатель, основание и
+                  сумма, отнесённая на товары
                 </caption>
                 <thead>
                   <tr className="border-y border-border bg-surface-2/70 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-muted">
                     <th scope="col" className="px-6 py-3.5 font-bold">
-                      Пул и метод
+                      Группа расходов и как распределяем
                     </th>
                     <th scope="col" className="px-3 py-3.5 text-right font-bold">
                       Сумма
                     </th>
                     <th scope="col" className="px-3 py-3.5 font-bold">
-                      Драйвер
+                      По какому показателю
                     </th>
                     <th scope="col" className="px-3 py-3.5 font-bold">
-                      База
+                      Основание
                     </th>
                     <th scope="col" className="px-6 py-3.5 text-right font-bold">
-                      Распределено
+                      Отнесено на товары
                     </th>
                   </tr>
                 </thead>
@@ -428,7 +453,7 @@ export default async function DataPage() {
                         className="whitespace-nowrap px-6 py-4 text-right align-top font-extrabold num"
                         style={{ color: pool.allocated === 0 ? "var(--muted)" : "var(--ink)" }}
                       >
-                        {pool.allocated === 0 ? "не распределён" : formatMoney(pool.allocated)}
+                        {pool.allocated === 0 ? "не отнесено" : formatMoney(pool.allocated)}
                       </td>
                     </tr>
                   ))}
@@ -445,18 +470,18 @@ export default async function DataPage() {
 
             <div className="flex flex-col gap-2 border-t border-border bg-surface-2/40 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
               <p className="text-sm text-muted">
-                Распределено{" "}
+                Отнесено на товары{" "}
                 <span className="font-extrabold text-ink num">
                   {formatMoney(summary.allocatedIndirect)}
                 </span>{" "}
-                · не распределено{" "}
+                · осталось на уровне компании{" "}
                 <span className="font-extrabold text-ink num">
                   {formatMoney(summary.unallocatedIndirect)}
                 </span>
               </p>
               <p className="text-xs leading-relaxed text-muted lg:max-w-[430px] lg:text-right">
-                Нераспределённые расходы остаются на уровне компании и не уменьшают полную прибыль
-                SKU.
+                Административные и IT-расходы остаются на уровне компании и не уменьшают прибыль
+                после склада по товарам.
               </p>
             </div>
           </>
@@ -465,9 +490,9 @@ export default async function DataPage() {
 
       {/* Проверки */}
       <section aria-labelledby="checks-title" className="card mt-5 p-5 sm:p-6">
-        <p className="eyebrow">Проверки</p>
+        <p className="eyebrow">Что проверили</p>
         <h2 id="checks-title" className="mt-2 text-[1.45rem] leading-tight text-ink sm:text-[1.65rem]">
-          Целостность расчёта
+          Сходятся ли цифры
         </h2>
         {quality.checks.length === 0 ? (
           <p className="mt-4 text-sm leading-relaxed text-muted">Проверки не выполнялись.</p>
@@ -506,13 +531,13 @@ export default async function DataPage() {
         )}
       </section>
 
-      {/* Допущения и методика */}
+      {/* Что приняли в расчёте и как считаем */}
       <section aria-labelledby="assumptions-title" className="mt-10 sm:mt-14">
         <SectionHeading
           id="assumptions-title"
-          eyebrow="Допущения и методика"
-          title="Что мы допускаем"
-          description="Допущения из расчёта и базовая методика. Их можно проверить и заменить фактами в своей выгрузке."
+          eyebrow="Как считаем"
+          title="Что приняли в расчёте"
+          description="Что мы приняли в расчёте и как считаем прибыль. Это можно проверить и заменить фактами в своей выгрузке."
         />
 
         {quality.assumptions.length > 0 && (
@@ -536,7 +561,7 @@ export default async function DataPage() {
         )}
 
         <div className="card mt-4 p-5 sm:p-6">
-          <h3 className="text-base font-extrabold text-ink sm:text-lg">Как считается прибыль</h3>
+          <h3 className="text-base font-extrabold text-ink sm:text-lg">Как считаем прибыль</h3>
           <ol className="mt-4 space-y-4">
             {METHOD_NOTES.map((note, index) => (
               <li key={note.title} className="flex items-start gap-3.5">
@@ -554,6 +579,27 @@ export default async function DataPage() {
             ))}
           </ol>
         </div>
+
+        <div className="card mt-4 p-5 sm:p-6">
+          <h3 className="text-base font-extrabold text-ink sm:text-lg">
+            Точные термины для финансиста
+          </h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">
+            Те же показатели — в привычных терминах, чтобы сверить расчёт с управленческой
+            отчётностью.
+          </p>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4">
+            {FINANCE_TERMS.map((item) => (
+              <div
+                key={item.term}
+                className="rounded-2xl border border-border bg-surface-2/50 p-4"
+              >
+                <dt className="text-sm font-extrabold leading-snug text-ink">{item.term}</dt>
+                <dd className="mt-1.5 text-sm leading-relaxed text-muted">{item.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
       {/* Управление данными */}
@@ -566,8 +612,8 @@ export default async function DataPage() {
             Вернуть демо-набор
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">
-            Сбросит активный аудит к демо-набору «ООО «Вектор», III квартал 2026»: 36 SKU оптовой
-            компании. Текущие данные будут заменены.
+            Сбросит активный расчёт к демо-набору «ООО «Вектор», III квартал 2026»: 36 товаров
+            оптовой компании. Текущие данные будут заменены.
           </p>
         </div>
         <DemoResetButton />

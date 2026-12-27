@@ -9,9 +9,9 @@ import { ReportDocument } from "@/components/report/ReportDocument";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Отчёт",
+  title: "Отчёт о прибыльности товаров",
   description:
-    "Печатный отчёт аудита прибыльности ассортимента: главное, мост прибыли, топ SKU, план действий, сценарий, качество данных и методика.",
+    "Печатный отчёт о прибыльности товаров: главное, от выручки к прибыли, топ товаров, что сделать, что будет, если…, полнота данных и как считаем.",
 };
 
 export default async function ReportPage() {
@@ -21,7 +21,7 @@ export default async function ReportPage() {
     return (
       <NoAuditState
         eyebrow="Отчёт"
-        description="Отчёт собирается из активного аудита. Загрузите выгрузку из 1С или откройте демо-аудит — и здесь появится готовый документ для печати и PDF."
+        description="Отчёт собирается из активного расчёта. Загрузите выгрузку из 1С или откройте демо-расчёт — и здесь появится готовый документ для печати и PDF."
       />
     );
   }

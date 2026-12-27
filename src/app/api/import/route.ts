@@ -144,7 +144,7 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error(`[api/import] не удалось сохранить аудит: ${errorMessage(error)}`);
       return jsonError(
-        "Не удалось сохранить аудит в data/audit-current.json. Проверьте права на папку data и попробуйте ещё раз.",
+        "Не удалось сохранить расчёт в data/audit-current.json. Проверьте права на папку data и попробуйте ещё раз.",
         500,
       );
     }

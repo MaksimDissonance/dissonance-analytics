@@ -11,7 +11,7 @@ import {
   Upload,
 } from "lucide-react";
 import { readCurrentAudit } from "@/lib/audit-store";
-import { formatDateRu } from "@/lib/format";
+import { formatDateRu, pluralRu } from "@/lib/format";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { DemoResetButton } from "@/components/data/DemoResetButton";
 import { ImportForm } from "@/components/import/ImportForm";
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Загрузка данных",
   description:
-    "Загрузите выгрузку из 1С в Excel по шаблону «Диссонанс Analytics»: один файл — и видно, какие SKU зарабатывают после аренды, сборки, доставки и возвратов.",
+    "Загрузите выгрузку из 1С в Excel по шаблону «Диссонанс Analytics»: один файл — и видно, какие товары зарабатывают после закупки, склада, сборки, доставки и возвратов.",
 };
 
 const CODE_CLASS =
@@ -63,11 +63,11 @@ export default async function ImportPage() {
             id="import-title"
             className="mt-4 text-[clamp(1.9rem,5.2vw,3rem)] leading-[1.04] text-ink"
           >
-            Загрузите свою <span className="text-accent">выгрузку</span>
+            Загрузите свои <span className="text-accent">данные</span>
           </h1>
           <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
-            Один Excel-файл — и увидите, какие SKU зарабатывают после аренды, сборки, доставки и
-            возвратов. 1С остаётся вашей системой.
+            Один Excel-файл — и видно, какие товары зарабатывают после закупки, склада, сборки,
+            доставки и возвратов. 1С остаётся вашей системой.
           </p>
           {audit && (
             <p className="mt-4 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-border bg-surface/85 px-3.5 py-1.5 text-xs font-semibold leading-snug text-muted">
@@ -82,7 +82,7 @@ export default async function ImportPage() {
         </div>
       </section>
 
-      {/* Загрузка + текущий аудит и приватность */}
+      {/* Загрузка + текущий расчёт и приватность */}
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-start lg:gap-5">
         <ImportForm />
 
@@ -114,8 +114,9 @@ export default async function ImportPage() {
                   </div>
                 </dl>
                 <p className="mt-3 text-xs leading-relaxed text-muted">
-                  {audit.meta.skuCount} SKU ·{" "}
-                  {audit.meta.source === "demo" ? "демо-набор" : "ваша выгрузка"} · качество данных{" "}
+                  {audit.meta.skuCount}{" "}
+                  {pluralRu(audit.meta.skuCount, "товар", "товара", "товаров")} ·{" "}
+                  {audit.meta.source === "demo" ? "демо-набор" : "ваша выгрузка"} · полнота данных{" "}
                   {audit.quality.score} из 100 · расчёт от {formatDateRu(audit.meta.createdAt)}
                 </p>
                 <div className="mt-4 flex flex-col gap-2">
@@ -126,7 +127,7 @@ export default async function ImportPage() {
                   <DemoResetButton redirectTo="/app" buttonClassName="btn btn-outline w-full" />
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-muted">
-                  Новая загрузка заменит текущий аудит. Демо-набор можно вернуть в любой момент.
+                  Новая загрузка заменит текущий расчёт. Демо-набор можно вернуть в любой момент.
                 </p>
               </>
             ) : (
@@ -136,16 +137,16 @@ export default async function ImportPage() {
                   id="current-audit-title"
                   className="mt-2 text-[1.4rem] leading-tight text-ink"
                 >
-                  Пока нет активного аудита
+                  Пока нет активного расчёта
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-muted">
-                  Загрузите свою выгрузку или откройте демо-аудит «ООО «Вектор», III квартал 2026»:
-                  36 SKU оптовой компании, чтобы посмотреть, как работает «Диссонанс Analytics».
+                  Загрузите свои данные или откройте демо-расчёт «ООО «Вектор», III квартал 2026»:
+                  36 товаров оптовой компании, чтобы посмотреть, как работает «Диссонанс Analytics».
                 </p>
                 <div className="mt-4">
                   <DemoResetButton
-                    label="Открыть демо-аудит"
-                    loadingLabel="Готовим демо-аудит…"
+                    label="Открыть демо-расчёт"
+                    loadingLabel="Готовим демо-расчёт…"
                     redirectTo="/app"
                     buttonClassName="btn btn-primary w-full"
                   />
@@ -179,7 +180,7 @@ export default async function ImportPage() {
               href="/app/data"
               className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-accent no-underline hover:underline"
             >
-              Данные и допущения
+              Откуда взялись цифры
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </section>
@@ -191,7 +192,7 @@ export default async function ImportPage() {
         <SectionHeading
           id="how-title"
           eyebrow="Как это работает"
-          title="Три шага до аудита"
+          title="Три шага до расчёта"
           description="Шаблон уже заполнен примерами — замените их своими данными из 1С или учётной системы. Настраивать и программировать ничего не нужно."
         />
 
@@ -236,17 +237,17 @@ export default async function ImportPage() {
             <h3 className="mt-4 text-lg font-extrabold text-ink">Заполните три листа</h3>
             <ul className="mt-2 space-y-2 text-sm leading-relaxed text-muted">
               <li>
-                <strong className="font-bold text-ink">Один SKU — одна строка</strong> на листе
+                <strong className="font-bold text-ink">Один товар — одна строка</strong> на листе
                 «Продажи». Суммы — без НДС, в рублях.
               </li>
               <li>
-                <code className={CODE_CLASS}>cogs_total</code> — себестоимость нетто проданных
-                товаров.
+                <code className={CODE_CLASS}>cogs_total</code> — закупка нетто проданных товаров
+                (себестоимость после возвратов).
               </li>
               <li>
                 <code className={CODE_CLASS}>area_days</code> и{" "}
-                <code className={CODE_CLASS}>pick_pack_min</code> — драйверы распределения склада и
-                сборки; пулы задаются на листе «Расходы».
+                <code className={CODE_CLASS}>pick_pack_min</code> — показатели, по которым
+                распределяются расходы склада и сборки; группы расходов задаются на листе «Расходы».
               </li>
             </ul>
           </li>
@@ -266,7 +267,7 @@ export default async function ImportPage() {
             <h3 className="mt-4 text-lg font-extrabold text-ink">Загрузите файл</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Перетащите .xlsx в зону загрузки или выберите на компьютере. Расчёт займёт несколько
-              секунд. Если в файле ошибка, мы покажем, где именно, и сохраним текущий аудит.
+              секунд. Если в файле ошибка, мы покажем, где именно, и сохраним текущий расчёт.
             </p>
             <div className="mt-auto pt-5">
               <a href="#upload" className="btn btn-soft max-sm:w-full">

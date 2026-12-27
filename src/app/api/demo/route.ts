@@ -50,7 +50,7 @@ export async function POST() {
     } catch (error) {
       console.error(`[api/demo] не удалось сохранить аудит: ${errorMessage(error)}`);
       return jsonError(
-        "Не удалось сохранить аудит в data/audit-current.json. Проверьте права на папку data и попробуйте ещё раз.",
+        "Не удалось сохранить расчёт в data/audit-current.json. Проверьте права на папку data и попробуйте ещё раз.",
         500,
       );
     }
@@ -67,7 +67,7 @@ export async function POST() {
     });
   } catch (error) {
     console.error(`[api/demo] непредвиденная ошибка: ${errorMessage(error)}`);
-    return jsonError("Не удалось подготовить демо-аудит. Попробуйте ещё раз.", 500);
+    return jsonError("Не удалось подготовить демо-расчёт. Попробуйте ещё раз.", 500);
   } finally {
     if (tmpDir) {
       await rm(tmpDir, { recursive: true, force: true }).catch(() => {});

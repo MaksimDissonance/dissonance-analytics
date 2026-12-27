@@ -22,7 +22,7 @@ export const PYTHON_SETUP_HINT =
 
 /** Ошибка формата выходного JSON — общая для /api/demo и /api/import. */
 export const INVALID_ENGINE_OUTPUT_ERROR =
-  "Движок вернул аудит неожиданного формата. Выполните npm run setup и попробуйте ещё раз.";
+  "Расчёт вернул данные неожиданного формата. Выполните npm run setup и попробуйте ещё раз.";
 
 export const DEFAULT_ENGINE_TIMEOUT_MS = 60_000;
 
