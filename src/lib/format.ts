@@ -106,6 +106,24 @@ export function formatCompactMoney(value: number, options: SignFormatOptions = {
   return formatMoney(value, options);
 }
 
+/** Цена за штуку с копейками: `246,61 ₽/шт`. */
+export function formatUnitPrice(value: number): string {
+  if (!isFiniteNumber(value)) return DASH;
+  return `${formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${NBSP}₽/шт`;
+}
+
+/** Дата в русском формате по UTC: `2026-12-26T09:00:00.000Z` → `26 декабря 2026 г.`. */
+export function formatDateRu(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return DASH;
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 /** Доли переводятся в проценты: `0.107664` → `10,8%`. */
 export function formatPercent(
   fraction: number,

@@ -18,6 +18,7 @@ const eslintConfig = defineConfig([
     "engine/**",
     "scripts/**",
     ".venv/**",
+    ".marga-work/**",
   ]),
 ]);
 

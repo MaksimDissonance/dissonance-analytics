@@ -612,3 +612,142 @@
     box-shadow: 0 -12px 34px rgba(16, 17, 20, 0.06);
   }
 }
+
+/* ---------- Печать отчёта ---------- */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  body {
+    color: #101114;
+  }
+
+  /* Прячем оболочку приложения: шапку, нижнюю навигацию и экранные действия */
+  header,
+  .no-print,
+  .mobile-tab-bar {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  .container-page {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .report-page {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report-page * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .report-page .badge {
+    border: 0.6pt solid #98a2b3 !important;
+    background: #ffffff !important;
+    color: #101114 !important;
+    padding: 0.1rem 0.42rem !important;
+    font-size: 7pt !important;
+  }
+
+  .report-page .dot {
+    display: none !important;
+  }
+
+  .report-page a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .report-section {
+    break-inside: auto;
+  }
+
+  .report-keep {
+    break-inside: avoid;
+  }
+
+  .report-heading,
+  .report-page h1,
+  .report-page h2,
+  .report-page h3 {
+    break-after: avoid;
+  }
+
+  .report-page h1 {
+    font-size: 24pt !important;
+    line-height: 1.05 !important;
+  }
+
+  .report-page h2 {
+    font-size: 14pt !important;
+  }
+
+  .report-page .report-tint {
+    background: #ffffff !important;
+  }
+
+  .report-page .report-priority {
+    background: #ffffff !important;
+    color: #101114 !important;
+    border: 0.8pt solid #101114 !important;
+  }
+
+  .report-page .report-bullet {
+    background: #ffffff !important;
+    color: #101114 !important;
+    border: 0.6pt solid #98a2b3 !important;
+  }
+
+  .report-table-wrap {
+    overflow: visible !important;
+  }
+
+  .report-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 8.6pt !important;
+    line-height: 1.3 !important;
+  }
+
+  .report-table thead {
+    display: table-header-group;
+  }
+
+  .report-table tfoot {
+    display: table-row-group;
+  }
+
+  .report-table tr {
+    break-inside: avoid;
+    break-after: auto;
+  }
+
+  .report-table th,
+  .report-table td {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+}

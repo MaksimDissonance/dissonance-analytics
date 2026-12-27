@@ -1,4 +1,4 @@
-import type { AuditQuality, SkuStatus } from "./audit-types";
+import type { AuditQuality, QualityBasis, SkuStatus } from "./audit-types";
 
 export type StatusTone = "star" | "donor" | "stable" | "risk" | "ballast";
 
@@ -58,7 +58,7 @@ export const QUALITY_META: Record<AuditQuality["status"], QualityMeta> = {
     description: "Данные полные: расчёту можно доверять, а допущения перечислены явно.",
   },
   medium: {
-    label: "Данные рабочие",
+    label: "Данные средние",
     color: "var(--warning-ink)",
     description: "Часть драйверов оценена — выводы верны, но перед решением проверьте допущения.",
   },
@@ -79,3 +79,24 @@ export function qualityColorByScore(score: number): string {
   if (score >= 65) return QUALITY_META.medium.color;
   return QUALITY_META.low.color;
 }
+
+/** Класс бейджа для статуса качества данных. */
+export function qualityBadgeClass(status: AuditQuality["status"]): string {
+  if (status === "high") return "badge badge-success";
+  if (status === "medium") return "badge badge-warning";
+  return "badge badge-danger";
+}
+
+/** Класс бейджа для базы допущения: факт / оценка / политика. */
+export function basisBadgeClass(basis: QualityBasis): string {
+  if (basis === "факт") return "badge badge-success";
+  if (basis === "оценка") return "badge badge-warning";
+  return "badge badge-neutral";
+}
+
+/** Человекочитаемая подпись базы допущения. */
+export const BASIS_LABELS: Record<QualityBasis, string> = {
+  факт: "факт",
+  оценка: "оценка",
+  политика: "политика",
+};

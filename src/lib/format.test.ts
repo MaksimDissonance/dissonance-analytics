@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   formatCompactMoney,
+  formatDateRu,
   formatMoney,
   formatNumber,
   formatPercent,
+  formatUnitPrice,
   pluralRu,
 } from "./format";
 
@@ -141,6 +143,29 @@ describe("formatPercent", () => {
     expect(formatPercent(0.108, 1, { sign: true })).toBe("+10,8%");
     expect(formatPercent(-0.016932, 1, { sign: true })).toBe(`${MINUS}1,7%`);
     expect(formatPercent(0, 1, { sign: true })).toBe("0,0%");
+  });
+});
+
+describe("formatUnitPrice", () => {
+  it("formats a price per unit with two decimals", () => {
+    expect(formatUnitPrice(2141.28)).toBe(`2${NBSP}141,28${NBSP}₽/шт`);
+    expect(formatUnitPrice(240.01)).toBe(`240,01${NBSP}₽/шт`);
+    expect(formatUnitPrice(247)).toBe(`247,00${NBSP}₽/шт`);
+  });
+
+  it("returns a dash for non-finite values", () => {
+    expect(formatUnitPrice(Number.NaN)).toBe("—");
+  });
+});
+
+describe("formatDateRu", () => {
+  it("formats an ISO timestamp in Russian and stays in UTC", () => {
+    expect(formatDateRu("2026-12-26T09:00:00.000Z")).toBe("26 декабря 2026 г.");
+    expect(formatDateRu("2026-09-01T23:30:00.000Z")).toBe("1 сентября 2026 г.");
+  });
+
+  it("returns a dash for an invalid date", () => {
+    expect(formatDateRu("not-a-date")).toBe("—");
   });
 });
 
