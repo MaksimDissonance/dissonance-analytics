@@ -83,7 +83,7 @@ export function SkuWhatIf({ sku }: { sku: Sku }) {
       </div>
 
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Двигайте ползунки — полная прибыль и маржа пересчитаются сразу.
+        Двигайте ползунки — прибыль после склада и прибыльность пересчитаются сразу.
       </p>
 
       <div className="mt-5 space-y-4">
@@ -140,7 +140,7 @@ export function SkuWhatIf({ sku }: { sku: Sku }) {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[0.66rem] font-bold uppercase tracking-[0.12em] text-muted">
-              Новая полная прибыль
+              Новая прибыль после склада
             </p>
             <p
               className="mt-1.5 whitespace-nowrap text-[1.7rem] font-extrabold leading-none tracking-[-0.03em] num sm:text-[2rem]"
@@ -151,7 +151,7 @@ export function SkuWhatIf({ sku }: { sku: Sku }) {
           </div>
           <span className={deltaBadge}>
             <DeltaIcon size={14} aria-hidden="true" />
-            <span className="sr-only">Изменение полной прибыли: </span>Δ {formatMoney(result.delta, { sign: true })}
+            <span className="sr-only">Изменение прибыли после склада: </span>Δ {formatMoney(result.delta, { sign: true })}
           </span>
         </div>
         <p className="mt-2 text-xs font-semibold text-muted">
@@ -160,7 +160,7 @@ export function SkuWhatIf({ sku }: { sku: Sku }) {
 
         <dl className="mt-4 grid gap-3.5 border-t border-border pt-4 sm:grid-cols-3 sm:gap-3">
           <div className="flex items-baseline justify-between gap-2 sm:block">
-            <dt className="text-xs font-semibold text-muted">Полная маржа</dt>
+            <dt className="text-xs font-semibold text-muted">Прибыльность</dt>
             <dd className="font-extrabold text-ink num sm:mt-1">
               {formatPercent(result.scenarioMargin)}{" "}
               <span className="text-xs font-semibold text-muted">
@@ -169,7 +169,7 @@ export function SkuWhatIf({ sku }: { sku: Sku }) {
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-2 sm:block">
-            <dt className="text-xs font-semibold text-muted">Маржинальная прибыль</dt>
+            <dt className="text-xs font-semibold text-muted">Прибыль после переменных расходов</dt>
             <dd className="font-extrabold text-ink num sm:mt-1">
               {formatMoney(result.scenarioContribution)}{" "}
               <span className="text-xs font-semibold text-muted">

@@ -68,8 +68,8 @@ function amountText(row: WaterfallRow): string {
 }
 
 /**
- * Водопад «выручка → полная прибыль» на HTML-полосах.
- * Ширина полосы — доля выручки; суммы сходятся с полной прибылью SKU.
+ * Водопад «выручка → прибыль после склада» на HTML-полосах.
+ * Ширина полосы — доля выручки; суммы сходятся с прибылью после склада по товару.
  */
 export function ProfitWaterfall({ sku }: { sku: Sku }) {
   const waterfall = buildWaterfall(sku);
@@ -83,7 +83,7 @@ export function ProfitWaterfall({ sku }: { sku: Sku }) {
             id="waterfall-title"
             className="mt-2 text-[1.6rem] leading-[1.08] text-ink sm:text-[2rem]"
           >
-            От выручки до полной прибыли
+            От выручки до прибыли после склада
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-muted">
             Длина полосы — доля выручки. Расходы показаны со знаком «минус», итоговые строки —
@@ -92,11 +92,11 @@ export function ProfitWaterfall({ sku }: { sku: Sku }) {
         </div>
         <p className="badge badge-neutral shrink-0 self-start sm:self-auto">
           {formatPercent(waterfall.revenue > 0 ? sku.cogs / waterfall.revenue : 0, 0)} выручки —
-          себестоимость
+          закупка
         </p>
       </div>
 
-      <ol className="mt-6 space-y-1.5" aria-label="Шаги от выручки до полной прибыли">
+      <ol className="mt-6 space-y-1.5" aria-label="Шаги от выручки до прибыли после склада">
         {waterfall.rows.map((row) => {
           const tone = toneFor(row);
           const isResult = row.kind === "result";
@@ -126,7 +126,12 @@ export function ProfitWaterfall({ sku }: { sku: Sku }) {
                 >
                   {operatorFor(row)}
                 </span>
-                <span className={cn("min-w-0", tone.label)}>{row.label}</span>
+                <span className={cn("min-w-0", tone.label)}>
+                  {row.label}
+                  {row.key === "revenue" && (
+                    <span className="sr-only"> (без НДС, после скидок и возвратов)</span>
+                  )}
+                </span>
                 {isResult && (
                   <span className="hidden shrink-0 text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted lg:inline">
                     итог
@@ -182,10 +187,10 @@ export function ProfitWaterfall({ sku }: { sku: Sku }) {
           <TriangleAlert size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
         )}
         <p>
-          Формула: выручка − себестоимость − переменные − распределённые постоянные.{" "}
+          Выручка − закупка − доставка, сборка и другие переменные расходы − склад и зарплаты.{" "}
           {waterfall.reconciles
-            ? "Все шаги сходятся с полной прибылью SKU."
-            : "Шаги не сходятся с полной прибылью — проверьте исходные данные."}
+            ? "Все шаги сходятся с прибылью после склада."
+            : "Шаги не сходятся с прибылью после склада — проверьте исходные данные."}
         </p>
       </div>
     </section>

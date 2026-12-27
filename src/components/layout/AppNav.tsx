@@ -11,7 +11,7 @@ export function AppNav() {
   if (isNavHidden(pathname)) return null;
 
   return (
-    <nav aria-label="Разделы аудита" className="segmented">
+    <nav aria-label="Разделы расчёта" className="segmented">
       {APP_NAV.map((item) => {
         const active = isNavActive(pathname, item.href);
         const Icon = NAV_ICONS[item.icon];

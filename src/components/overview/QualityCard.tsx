@@ -8,7 +8,7 @@ import { ProgressRing } from "@/components/ui/ProgressRing";
 const COVERAGE_LIMIT = 3;
 const ISSUES_LIMIT = 2;
 
-/** Секция «Данные и допущения»: кольцо качества, покрытие, ключевые замечания. */
+/** Секция «Полнота данных»: кольцо полноты, покрытие, ключевые замечания. */
 export function QualityCard({ quality }: { quality: AuditQuality }) {
   const meta = qualityMeta(quality.status);
   const coverage = quality.coverage.slice(0, COVERAGE_LIMIT);
@@ -19,7 +19,7 @@ export function QualityCard({ quality }: { quality: AuditQuality }) {
     <section id="quality" aria-labelledby="quality-title" className="card overflow-hidden">
       <div className="grid gap-7 p-5 sm:p-7 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] lg:gap-10 lg:p-8">
         <div className="min-w-0">
-          <p className="eyebrow">Данные и допущения</p>
+          <p className="eyebrow">Полнота данных</p>
           <h2
             id="quality-title"
             className="mt-2 text-[1.7rem] leading-[1.08] text-ink sm:text-[2rem]"
@@ -34,8 +34,8 @@ export function QualityCard({ quality }: { quality: AuditQuality }) {
               stroke={10}
               color={meta.color}
               suffix="%"
-              caption="качество"
-              ariaLabel={`Качество данных ${quality.score} из 100`}
+              caption="полнота"
+              ariaLabel={`Полнота данных ${quality.score} из 100`}
             />
             <div className="min-w-0">
               <p className="text-lg font-extrabold leading-tight text-ink">{meta.label}</p>
@@ -44,19 +44,19 @@ export function QualityCard({ quality }: { quality: AuditQuality }) {
           </div>
 
           <p className="mt-5 text-xs leading-relaxed text-muted">
-            Это управленческая оценка, а не бухгалтерская отчётность. Все допущения перечислены на
-            экране данных.
+            Это управленческая оценка, а не бухгалтерская отчётность. Всё, что мы приняли в
+            расчёте, перечислено на экране данных.
           </p>
 
           <Link href="/app/data" className="btn btn-outline mt-5 whitespace-normal max-sm:w-full">
-            Как считали и какие допущения
+            Как считаем и что приняли в расчёте
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
 
         <div className="grid min-w-0 gap-6 sm:grid-cols-2 sm:gap-7">
           <div className="min-w-0">
-            <h3 className="text-sm font-extrabold text-ink">Покрытие данных</h3>
+            <h3 className="text-sm font-extrabold text-ink">Из чего складывается полнота данных</h3>
             <ul className="mt-4 space-y-4">
               {coverage.map((item) => {
                 const share = Math.max(0, Math.min(1, Number.isFinite(item.value) ? item.value : 0));
@@ -140,7 +140,7 @@ export function QualityCard({ quality }: { quality: AuditQuality }) {
             {hiddenIssues > 0 && (
               <p className="mt-3 text-xs leading-relaxed text-muted">
                 И ещё {hiddenIssues} {pluralRu(hiddenIssues, "замечание", "замечания", "замечаний")} —
-                на экране данных и допущений.
+                на экране данных и расчёта.
               </p>
             )}
           </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, PackageX } from "lucide-react";
 
-/** 404 внутри каталога: артикул не найден в активном аудите. */
+/** 404 внутри каталога: артикул не найден в активном расчёте. */
 export default function SkuNotFound() {
   return (
     <div className="container-page py-6 sm:py-10">
@@ -14,10 +14,10 @@ export default function SkuNotFound() {
         </span>
         <p className="eyebrow mt-5">Карточка товара</p>
         <h1 className="mt-2 text-[1.9rem] leading-[1.06] text-ink sm:text-4xl">
-          Такого товара нет в аудите
+          Такого товара нет в расчёте
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-          Возможно, артикул изменился или SKU выведен из ассортимента. Все доступные товары — в
+          Возможно, артикул изменился или товар выведен из ассортимента. Все доступные товары — в
           каталоге.
         </p>
         <Link href="/app/products" className="btn btn-primary mt-6">

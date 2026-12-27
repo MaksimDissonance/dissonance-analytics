@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: "%s — Диссонанс Analytics",
   },
   description:
-    "Обзор аудита прибыльности ассортимента: полная прибыль, план действий, карта прибыльности и качество данных.",
+    "Обзор расчёта прибыли по товарам: прибыль после склада, план действий, карта прибыльности и полнота данных.",
 };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {

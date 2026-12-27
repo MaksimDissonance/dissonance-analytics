@@ -48,9 +48,9 @@ export function buildWaterfall(sku: Sku): WaterfallData {
     rows.push({ key, label, amount, kind, widthShare: width(amount) });
   };
 
-  push("revenue", "Выручка нетто", sku.revenue, "total");
-  push("cogs", "Себестоимость", sku.cogs, "subtract");
-  push("grossProfit", "Валовая прибыль", sku.grossProfit, "subtotal");
+  push("revenue", "Выручка", sku.revenue, "total");
+  push("cogs", "Закупка", sku.cogs, "subtract");
+  push("grossProfit", "Прибыль после закупки", sku.grossProfit, "subtotal");
   push("packagingCost", "Упаковка", sku.packagingCost, "subtract");
   push("assemblyCost", "Сборка", sku.assemblyCost, "subtract");
   push("deliveryCost", "Доставка", sku.deliveryCost, "subtract");
@@ -60,10 +60,15 @@ export function buildWaterfall(sku: Sku): WaterfallData {
   if (other !== 0) {
     push("otherVariable", "Прочие переменные", other, "subtract");
   }
-  push("contributionProfit", "Маржинальная прибыль", sku.contributionProfit, "subtotal");
+  push(
+    "contributionProfit",
+    "Прибыль после переменных расходов",
+    sku.contributionProfit,
+    "subtotal",
+  );
   push("storageCost", "Хранение", sku.storageCost, "subtract");
-  push("fixedLaborCost", "Постоянный ФОТ склада", sku.fixedLaborCost, "subtract");
-  push("fullProfit", "Полная прибыль", sku.fullProfit, "result");
+  push("fixedLaborCost", "Постоянные зарплаты склада", sku.fixedLaborCost, "subtract");
+  push("fullProfit", "Прибыль после склада", sku.fullProfit, "result");
 
   const rebuilt =
     revenue -
@@ -103,7 +108,7 @@ export interface ProfitDriver {
 const DRIVER_ORDER: readonly DriverKey[] = ["cogs", "delivery", "storage", "assembly", "returns"];
 
 const DRIVER_LABELS: Record<DriverKey, string> = {
-  cogs: "Себестоимость",
+  cogs: "Закупка",
   delivery: "Доставка",
   storage: "Хранение на складе",
   assembly: "Сборка и упаковка",
@@ -130,26 +135,26 @@ function driverAmount(sku: Sku, key: DriverKey): number {
 }
 
 function driverExplanation(sku: Sku, key: DriverKey, isTop: boolean, share: number): string {
-  if (sku.revenue <= 0) return "Выручка равна нулю — долю затрат посчитать нельзя.";
+  if (sku.revenue <= 0) return "Выручка равна нулю — долю расходов посчитать нельзя.";
   const shareText = formatPercent(share, 0);
   switch (key) {
     case "cogs":
       return isTop
-        ? `Себестоимость забирает ${shareText} выручки — самая крупная статья затрат.`
-        : `Себестоимость забирает ${shareText} выручки.`;
+        ? `Закупка забирает ${shareText} выручки — самая крупная статья расходов.`
+        : `Закупка забирает ${shareText} выручки.`;
     case "delivery":
       return isTop && share >= 0.2
-        ? `Доставка ${shareText} выручки — главный убийца маржи.`
+        ? `Доставка забирает ${shareText} выручки — из-за неё прибыль тает быстрее всего.`
         : `Доставка забирает ${shareText} выручки.`;
     case "storage": {
       const areaDays = formatNumber(sku.areaDays, { maximumFractionDigits: 1 });
       const estimate = sku.qualityEstimated ? " Данные по хранению — оценка." : "";
       return isTop && share >= 0.15
-        ? `Хранение ${shareText} выручки — главный убийца маржи. Запас лежит ${areaDays} площадь·дней.${estimate}`
+        ? `Хранение забирает ${shareText} выручки — товар долго лежит на складе (${areaDays} площадь·дней).${estimate}`
         : `Хранение — ${shareText} выручки; запас лежит ${areaDays} площадь·дней.${estimate}`;
     }
     case "assembly":
-      return `Сборка и упаковка — ${shareText} выручки; ${formatNumber(sku.minutes, { maximumFractionDigits: 1 })} минут сборки на SKU.`;
+      return `Сборка и упаковка — ${shareText} выручки; ${formatNumber(sku.minutes, { maximumFractionDigits: 1 })} минут сборки и упаковки на товар.`;
     case "returns":
       return `Возвраты — ${shareText} выручки; доля возвратов ${formatPercent(sku.returnRate)}.`;
   }
@@ -237,18 +242,18 @@ export function buildBasisRows(sku: Sku): BasisRow[] {
 
   push(
     "revenue",
-    "Выручка нетто",
+    "Выручка",
     sku.revenue,
     "grossRevenue − discount − returnsAmount",
     `Лист «Продажи»: брутто ${formatMoney(sku.grossRevenue)}, скидка ${formatMoney(sku.discount)}, возвраты ${formatMoney(sku.returnsAmount)}.`,
   );
-  push("cogs", "Себестоимость", sku.cogs, "cogs_total", "Лист «Продажи», себестоимость партии.");
+  push("cogs", "Закупка", sku.cogs, "cogs_total", "Лист «Продажи», закупка партии.");
   push(
     "grossProfit",
-    "Валовая прибыль",
+    "Прибыль после закупки",
     sku.grossProfit,
     "revenue − cogs",
-    "Выручка нетто минус себестоимость.",
+    "Выручка минус закупка.",
   );
   push(
     "packagingCost",
@@ -300,45 +305,45 @@ export function buildBasisRows(sku: Sku): BasisRow[] {
     "Переменные расходы",
     sku.variableCosts,
     "упаковка + сборка + доставка + комиссии + возвраты + прочие",
-    "Сумма переменных расходов на SKU.",
+    "Сумма переменных расходов на товар.",
   );
   push(
     "contributionProfit",
-    "Маржинальная прибыль",
+    "Прибыль после переменных расходов",
     sku.contributionProfit,
     "grossProfit − variableCosts",
-    "Валовая прибыль минус переменные расходы.",
+    "Прибыль после закупки минус переменные расходы.",
   );
   push(
     "storageCost",
     "Хранение",
     sku.storageCost,
     "пул «Склад» × area_days / Σ area_days",
-    `Пул склада по драйверу «Площадь × дни запаса»: ${formatNumber(sku.areaDays, { maximumFractionDigits: 1 })} площадь·дней.${estimated ? " Площадь оценена по объёму (прокси)." : ""}`,
+    `Расходы склада делим по показателю «Площадь × дни хранения»: ${formatNumber(sku.areaDays, { maximumFractionDigits: 1 })} площадь·дней.${estimated ? " Площадь оценена по объёму." : ""}`,
     estimated,
   );
   push(
     "fixedLaborCost",
-    "Постоянный ФОТ склада",
+    "Постоянные зарплаты склада",
     sku.fixedLaborCost,
     "пул ФОТ × pick_pack_min / Σ pick_pack_min",
-    `Пул складского ФОТ по драйверу «Минуты сборки и упаковки»: ${formatNumber(sku.minutes, { maximumFractionDigits: 1 })} минут.${estimated ? " Драйвер помечен как оценка." : ""}`,
+    `Зарплаты склада делим по показателю «Минуты сборки и упаковки»: ${formatNumber(sku.minutes, { maximumFractionDigits: 1 })} минут.${estimated ? " Показатель рассчитан по оценке." : ""}`,
     estimated,
   );
   push(
     "allocatedIndirect",
-    "Распределённые постоянные",
+    "Расходы склада и зарплат",
     sku.allocatedIndirect,
     "storageCost + fixedLaborCost",
-    "Сумма распределённых на SKU постоянных расходов.",
+    "Сумма расходов склада и зарплат, отнесённых на товар.",
     estimated,
   );
   push(
     "fullProfit",
-    "Полная прибыль",
+    "Прибыль после склада",
     sku.fullProfit,
     "contributionProfit − allocatedIndirect",
-    "Маржинальная прибыль минус распределённые постоянные.",
+    "Прибыль после переменных расходов минус расходы склада и зарплат.",
   );
 
   return rows;

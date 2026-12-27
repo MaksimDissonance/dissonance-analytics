@@ -24,7 +24,7 @@ const SCREENS: readonly ScreenCard[] = [
   {
     key: "overview",
     title: "Обзор",
-    text: "Полная прибыль, кольцо качества данных, три первых действия и карта прибыльности всего ассортимента.",
+    text: "Прибыль после склада, полнота данных, три первых действия и карта прибыльности всего ассортимента.",
     linkLabel: "Открыть обзор",
     icon: LayoutDashboard,
     href: "/app",
@@ -32,7 +32,7 @@ const SCREENS: readonly ScreenCard[] = [
   {
     key: "products",
     title: "Товары",
-    text: "Все SKU с поиском, фильтрами и сортировкой по полной прибыли. Видно, кто кормит, а кто кормится.",
+    text: "Все товары с поиском, фильтрами и сортировкой по прибыли после склада. Видно, кто кормит, а кто кормится.",
     linkLabel: "К товарам",
     icon: Package,
     href: "/app/products",
@@ -40,7 +40,7 @@ const SCREENS: readonly ScreenCard[] = [
   {
     key: "scenarios",
     title: "Сценарии",
-    text: "Цена, закупка, доставка и вывод SKU. Эффект на прибыль — сразу, при допущении о неизменном спросе.",
+    text: "Цена, закупка, доставка и исключение товаров. Эффект на прибыль — сразу, при неизменном спросе.",
     linkLabel: "Попробовать сценарий",
     icon: SlidersHorizontal,
     href: "/app/scenarios",
@@ -48,7 +48,7 @@ const SCREENS: readonly ScreenCard[] = [
   {
     key: "report",
     title: "Отчёт",
-    text: "Готовый отчёт для собственника: резюме, мост прибыли, проблемные SKU, план действий и методика. Печать в PDF.",
+    text: "Готовый отчёт для собственника: резюме, путь от выручки до прибыли, проблемные товары, план действий и то, как мы считаем. Печать в PDF.",
     linkLabel: "Посмотреть отчёт",
     icon: FileText,
     href: "/app/report",
@@ -88,7 +88,7 @@ function ProductRowsPreview() {
   const rows = [
     { code: "VEC-001", color: "#2563EB", value: "+4,13 млн ₽", tone: "text-success-ink" },
     { code: "VEC-022", color: "#E11D48", value: "−495 тыс. ₽", tone: "text-danger" },
-    { code: "VEC-007", color: "#D97706", value: "+2,9% маржи", tone: "text-ink" },
+    { code: "VEC-007", color: "#D97706", value: "2,9% прибыльности", tone: "text-ink" },
   ];
   return (
     <div className="mini-frame space-y-2">
@@ -124,14 +124,12 @@ function ScenarioPreview() {
         <span className="absolute left-[58%] top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-white" />
       </div>
       <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl bg-white/85 px-3 py-2">
-        <span className="text-[0.64rem] font-bold text-muted">Δ полной прибыли</span>
+        <span className="text-[0.64rem] font-bold text-muted">Δ прибыли после склада</span>
         <span className="whitespace-nowrap text-[0.8rem] font-extrabold text-success-ink num">
           +6,42 млн ₽
         </span>
       </div>
-      <p className="mt-2 text-[0.62rem] font-semibold text-muted">
-        Допущение: спрос не меняется
-      </p>
+      <p className="mt-2 text-[0.62rem] font-semibold text-muted">Спрос не меняется</p>
     </div>
   );
 }
@@ -190,7 +188,7 @@ export function ScreensSection() {
         id="inside-title"
         eyebrow="Внутри продукта"
         title="Что увидите внутри"
-        description="Четыре экрана, которые ведут от вопроса «где деньги?» к конкретному решению по каждому SKU."
+        description="Четыре экрана, которые ведут от вопроса «где деньги?» к конкретному решению по каждому товару."
       />
 
       <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:mt-9 xl:grid-cols-4">

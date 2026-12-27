@@ -10,18 +10,20 @@ import {
   Warehouse,
 } from "lucide-react";
 import type { LandingSnapshot } from "@/lib/audit-view";
-import { formatCompactMoney, formatMoney, formatPercent } from "@/lib/format";
+import { formatCompactMoney, formatMoney, formatPercent, pluralRu } from "@/lib/format";
 import { qualityColorByScore } from "@/lib/status";
 import { DriverRow } from "@/components/ui/DriverRow";
 import { MiniStat } from "@/components/ui/MiniStat";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { AuditChipInfo } from "@/components/landing/AuditChipInfo";
 
-/** Hero лендинга: оффер, мини-статистика и «парящая» карточка полной прибыли. */
+/** Hero лендинга: оффер, мини-статистика и «парящая» карточка прибыли после склада. */
 export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
   const s = snapshot;
   const ringColor = qualityColorByScore(s.qualityScore);
-  const previewLabel = s.fromAudit ? `Аудит · ${s.period}` : `Пример · ${s.period}`;
+  const previewLabel = s.fromAudit ? `Расчёт · ${s.period}` : `Пример · ${s.period}`;
+  const itemsWord = pluralRu(s.skuCount, "товар", "товара", "товаров");
+  const riskItemsWord = pluralRu(s.riskCount, "товар", "товара", "товаров");
 
   return (
     <section id="top" className="container-page scroll-mt-24 pt-5 sm:pt-8" aria-labelledby="landing-title">
@@ -42,13 +44,13 @@ export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
             Где <span className="text-accent">деньги</span> в ассортименте?
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            Выручка — не прибыль. Покажем, что остаётся у каждого SKU после аренды, сборки, доставки
-            и возвратов.
+            Выручка — не прибыль. Покажем, что остаётся у каждого товара после закупки, аренды,
+            сборки, доставки и возвратов.
           </p>
 
           <div className="mt-7 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap">
             <Link href="/app" className="btn btn-primary btn-lg">
-              Открыть демо-аудит
+              Открыть демо-расчёт
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
             <a href="#how" className="btn btn-outline btn-lg">
@@ -57,9 +59,9 @@ export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
           </div>
 
           <dl className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
-            <MiniStat label="В аудите" value={String(s.skuCount)} unit="SKU" />
-            <MiniStat label="В зоне риска" value={String(s.riskCount)} unit="SKU" />
-            <MiniStat label="Качество данных" value={`${s.qualityScore}%`} />
+            <MiniStat label="В расчёте" value={String(s.skuCount)} unit={itemsWord} />
+            <MiniStat label="В зоне риска" value={String(s.riskCount)} unit={riskItemsWord} />
+            <MiniStat label="Полнота данных" value={`${s.qualityScore}%`} />
           </dl>
         </div>
 
@@ -80,15 +82,15 @@ export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
           >
             <p className="eyebrow">{previewLabel}</p>
             <div className="mt-2.5 flex items-center justify-between gap-3">
-              <p className="text-[0.85rem] font-semibold text-muted">Полная прибыль</p>
+              <p className="text-[0.85rem] font-semibold text-muted">Прибыль после склада</p>
               <ProgressRing
                 value={s.qualityScore}
                 size={68}
                 stroke={7}
                 color={ringColor}
                 suffix="%"
-                caption="данные"
-                ariaLabel={`Качество данных ${s.qualityScore} из 100`}
+                caption="полнота"
+                ariaLabel={`Полнота данных ${s.qualityScore} из 100`}
               />
             </div>
 
@@ -106,12 +108,12 @@ export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
               {s.riskCount > 0 ? (
                 <span className="badge badge-danger">
                   <TrendingDown size={13} aria-hidden="true" />−{formatCompactMoney(s.riskLoss)}{" "}
-                  съедают {s.riskCount} SKU
+                  {pluralRu(s.riskCount, "теряет", "теряют", "теряют")} {s.riskCount} {riskItemsWord}
                 </span>
               ) : (
                 <span className="badge badge-success">
                   <ShieldCheck size={13} aria-hidden="true" />
-                  SKU из зоны риска нет
+                  Товаров из зоны риска нет
                 </span>
               )}
             </div>
@@ -119,27 +121,27 @@ export function LandingHero({ snapshot }: { snapshot: LandingSnapshot }) {
             <dl className="mt-5 space-y-2.5 border-t border-border pt-4 text-sm">
               <DriverRow
                 icon={<Warehouse size={15} />}
-                label="Склад и персонал"
+                label="Расходы склада и зарплат"
                 value={formatCompactMoney(s.allocatedIndirect)}
                 title={formatMoney(s.allocatedIndirect)}
               />
               <DriverRow
                 icon={<Calculator size={15} />}
-                label="Нераспределённые"
+                label="Расходы компании"
                 value={formatCompactMoney(s.unallocatedIndirect)}
-                title={formatMoney(s.unallocatedIndirect)}
+                title={`Не отнесено на товары: ${formatMoney(s.unallocatedIndirect)}`}
               />
               <DriverRow
                 icon={<Percent size={15} />}
-                label="Валовая маржа"
+                label="Прибыль после закупки"
                 value={formatPercent(s.grossMargin)}
-                title={`Валовая прибыль ${formatMoney(s.grossProfit)}`}
+                title={`Прибыль после закупки ${formatMoney(s.grossProfit)}`}
               />
             </dl>
 
             <p className="mt-4 flex items-start gap-2 border-t border-border pt-3.5 text-xs font-semibold leading-snug text-muted">
               <ScanSearch size={15} className="mt-px shrink-0 text-accent" aria-hidden="true" />
-              Каждое число раскрывается: от выручки до полной прибыли
+              Каждое число раскрывается: от выручки до прибыли после склада
             </p>
           </div>
 

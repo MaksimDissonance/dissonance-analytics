@@ -167,9 +167,9 @@ export interface AuditData {
 export const STATUS_ORDER: SkuStatus[] = ["risk", "ballast", "donor", "stable", "star"];
 
 export const STATUS_LABELS: Record<SkuStatus, string> = {
-  star: "Звезда",
-  donor: "Донор",
+  star: "Лидер по прибыли",
+  donor: "Мало прибыли",
   stable: "Стабильный",
   risk: "Съедает прибыль",
-  ballast: "Балласт",
+  ballast: "Убыток до склада",
 };

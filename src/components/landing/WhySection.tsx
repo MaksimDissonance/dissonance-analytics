@@ -14,22 +14,22 @@ export function WhySection({ snapshot }: { snapshot: LandingSnapshot }) {
   const gross = Math.max(0, s.grossMargin);
   const margins = [
     {
-      label: "Валовая маржа",
+      label: "Прибыль после закупки",
       hint: "после закупки",
       value: s.grossMargin,
       width: clampPercent(gross > 0 ? (s.grossMargin / gross) * 100 : 0),
       strong: false,
     },
     {
-      label: "Маржинальная маржа",
-      hint: "после сборки, доставки и возвратов",
+      label: "После доставки и сборки",
+      hint: "после доставки, сборки и возвратов",
       value: s.contributionMargin,
       width: clampPercent(gross > 0 ? (s.contributionMargin / gross) * 100 : 0),
       strong: false,
     },
     {
-      label: "Полная маржа",
-      hint: "после склада и труда",
+      label: "После склада и зарплат",
+      hint: "после аренды склада и постоянных зарплат",
       value: s.fullMargin,
       width: clampPercent(gross > 0 ? (s.fullMargin / gross) * 100 : 0),
       strong: true,
@@ -43,7 +43,7 @@ export function WhySection({ snapshot }: { snapshot: LandingSnapshot }) {
         id="why-title"
         eyebrow="Зачем это нужно"
         title="Почему выручка не равна прибыли"
-        description="В отчёте о продажах прибыльными выглядят почти все SKU. Пока в расчёт не попадут склад, сборка, доставка и возвраты."
+        description="В отчёте о продажах прибыльными выглядят почти все товары. Пока в расчёт не попадут склад, сборка, доставка и возвраты."
       />
 
       <div className="mt-7 grid gap-4 sm:mt-9 md:grid-cols-3">
@@ -56,8 +56,10 @@ export function WhySection({ snapshot }: { snapshot: LandingSnapshot }) {
           </span>
           <h3 className="mt-4 text-xl text-ink">Три слоя прибыли</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Валовая маржа показывает, что осталось после закупки. Маржинальная — после сборки,
-            доставки и возвратов. Полная — после склада и труда. Решения принимают по полной.
+            Прибыль после закупки показывает, что осталось после закупки товара. После доставки и
+            сборки — что осталось после доставки, сборки и возвратов. После склада и зарплат — что
+            осталось после аренды склада и постоянных зарплат. Решения принимают по прибыли после
+            склада.
           </p>
           <div className="mt-5 space-y-3 rounded-2xl bg-surface-2 p-4">
             {margins.map((margin, index) => (
@@ -93,7 +95,7 @@ export function WhySection({ snapshot }: { snapshot: LandingSnapshot }) {
               </div>
             ))}
             <p className="pt-1 text-[0.7rem] leading-snug text-muted">
-              Ширина полосы — относительно валовой маржи, чтобы слои было видно рядом.
+              Ширина полосы — относительно прибыли после закупки, чтобы слои было видно рядом.
             </p>
           </div>
         </article>
@@ -105,11 +107,11 @@ export function WhySection({ snapshot }: { snapshot: LandingSnapshot }) {
           >
             <Route size={21} />
           </span>
-          <h3 className="mt-4 text-xl text-ink">Драйверы, а не проценты от выручки</h3>
+          <h3 className="mt-4 text-xl text-ink">Расходы — по реальным причинам, а не по среднему проценту</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Склад распределяется по площади и дням хранения, труд сборщиков — по минутам, доставка
-            — по заказам. Поэтому у лежалого товара полная маржа тает, даже когда цена выглядит
-            красиво.
+            Склад делим по площади и дням хранения, зарплаты сборщиков — по минутам сборки, доставку
+            — по заказам. Поэтому у лежалого товара прибыль после склада тает, даже когда цена
+            выглядит красиво.
           </p>
           <ul className="mt-5 space-y-2.5 rounded-2xl bg-surface-2 p-4">
             {s.drivers.map((driver) => (
@@ -137,8 +139,9 @@ export function WhySection({ snapshot }: { snapshot: LandingSnapshot }) {
           </span>
           <h3 className="mt-4 text-xl text-ink">Сценарий → решение</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Что если поднять цену на 5% или вывести убыточный SKU? Сценарий показывает эффект на
-            полную и маржинальную прибыль до решения, а не после отчётного периода.
+            Что если поднять цену на 5% или вывести убыточный товар? Сценарий показывает эффект на
+            прибыль после склада и после переменных расходов до решения, а не после отчётного
+            периода.
           </p>
           <div className="mt-5 rounded-2xl bg-surface-2 p-4">
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -153,7 +156,7 @@ export function WhySection({ snapshot }: { snapshot: LandingSnapshot }) {
               <span className="absolute left-[62%] top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-white shadow-sm" />
             </div>
             <p className="mt-3 text-[0.7rem] leading-snug text-muted">
-              Пример: +5% к цене при неизменном спросе. Это допущение сценария, а не прогноз.
+              Пример: +5% к цене при неизменном спросе. Спрос принят неизменным — это не прогноз.
             </p>
           </div>
         </article>

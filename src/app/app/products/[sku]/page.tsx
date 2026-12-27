@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: SkuPageProps): Promise<Metada
   return {
     title: found ? `${found.sku} · ${found.name}` : "Товар не найден",
     description: found
-      ? `Полная прибыль, маржа, цена безубыточности и сценарий «что если» для ${found.sku}.`
+      ? `Прибыль после склада, прибыльность, цена без убытка и сценарий «что если» для ${found.sku}.`
       : undefined,
   };
 }
@@ -60,7 +60,7 @@ export default async function SkuPage({ params }: SkuPageProps) {
     return (
       <NoAuditState
         eyebrow="Карточка товара"
-        description="Загрузите выгрузку из 1С по шаблону или откройте демо-аудит — здесь появится прибыль, водопад затрат и сценарий «что если» по каждому SKU."
+        description="Загрузите выгрузку из 1С по шаблону или откройте демо-расчёт — здесь появятся прибыль после склада, шаги от выручки до прибыли и сценарий «что если» по каждому товару."
       />
     );
   }
@@ -104,7 +104,7 @@ export default async function SkuPage({ params }: SkuPageProps) {
             <Store size={13} aria-hidden="true" />
             {sku.channel}
           </span>
-          {sku.qualityEstimated && <span className="badge badge-warning">Есть оценка драйверов</span>}
+          {sku.qualityEstimated && <span className="badge badge-warning">Есть оценка показателей</span>}
         </div>
 
         <h1 className="mt-4 max-w-4xl text-[1.9rem] leading-[1.06] text-ink sm:text-[2.5rem] lg:text-[2.85rem]">
@@ -118,7 +118,7 @@ export default async function SkuPage({ params }: SkuPageProps) {
       </header>
 
       <section
-        aria-label="Ключевые метрики SKU"
+        aria-label="Ключевые метрики товара"
         className="mt-6 grid gap-3 sm:gap-4 lg:grid-cols-3"
       >
         <article
@@ -130,7 +130,7 @@ export default async function SkuPage({ params }: SkuPageProps) {
           }
         >
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-muted">
-            Полная прибыль
+            Прибыль после склада
           </p>
           <p
             className="mt-2 whitespace-nowrap text-[1.8rem] font-extrabold leading-none tracking-[-0.03em] num sm:text-[2.1rem] lg:text-[1.9rem] xl:text-[2.2rem]"
@@ -139,14 +139,14 @@ export default async function SkuPage({ params }: SkuPageProps) {
             {formatMoney(sku.fullProfit)}
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            После распределения склада и постоянного ФОТ. Маржинальная прибыль —{" "}
+            После аренды склада и постоянных зарплат · полная прибыль. После переменных расходов —{" "}
             <span className="font-bold text-ink num">{formatMoney(sku.contributionProfit)}</span>.
           </p>
         </article>
 
         <article className="card min-w-0 p-5 xl:p-6">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-muted">
-            Полная маржа
+            Прибыльность
           </p>
           <p
             className="mt-2 whitespace-nowrap text-[1.8rem] font-extrabold leading-none tracking-[-0.03em] num sm:text-[2.1rem] lg:text-[1.9rem] xl:text-[2.2rem]"
@@ -155,19 +155,23 @@ export default async function SkuPage({ params }: SkuPageProps) {
             {formatPercent(sku.fullMargin)}
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            Валовая{" "}
-            <span className="font-bold text-ink num">{formatPercent(sku.grossMargin)}</span> ·
-            маржинальная{" "}
+            Доля прибыли в выручке. После закупки —{" "}
+            <span className="font-bold text-ink num">{formatPercent(sku.grossMargin)}</span> · после
+            переменных расходов —{" "}
             <span className="font-bold text-ink num">{formatPercent(sku.contributionMargin)}</span>.
           </p>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Доля полной прибыли в выручке нетто после всех распределённых расходов.
+            Сколько прибыли после склада остаётся с каждого рубля выручки.
           </p>
         </article>
 
         <article className="card min-w-0 p-5 xl:p-6">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-muted">
-            Цена безубыточности
+          <p
+            className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-muted"
+            title="Цена безубыточности"
+          >
+            Цена без убытка
+            <span className="sr-only"> (цена безубыточности)</span>
           </p>
           <p className="mt-2 whitespace-nowrap text-[1.8rem] font-extrabold leading-none tracking-[-0.03em] text-ink num sm:text-[2.1rem] lg:text-[1.9rem] xl:text-[2.2rem]">
             {formatUnitPrice(sku.breakevenPrice)}

@@ -23,7 +23,7 @@ export default function NotFound() {
           </p>
           <h1 className="relative mt-4 text-2xl text-ink sm:text-3xl">Такой страницы нет</h1>
           <p className="relative mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted sm:text-base">
-            Возможно, ссылка устарела или раздел появится в следующем обновлении. Демо-аудит и
+            Возможно, ссылка устарела или раздел появится в следующем обновлении. Демо-расчёт и
             лендинг уже на месте.
           </p>
           <div className="relative mt-7 flex flex-col justify-center gap-3 min-[440px]:flex-row">
@@ -32,7 +32,7 @@ export default function NotFound() {
               На главную
             </Link>
             <Link href="/app" className="btn btn-primary">
-              Открыть демо-аудит
+              Открыть демо-расчёт
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>

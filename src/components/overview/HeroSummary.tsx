@@ -16,6 +16,7 @@ import {
   formatCompactMoney,
   formatMoney,
   formatPercent,
+  pluralRu,
 } from "@/lib/format";
 import { qualityMeta } from "@/lib/status";
 import { DriverRow } from "@/components/ui/DriverRow";
@@ -41,7 +42,15 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
   const view = deriveOverview(audit);
   const qualityInfo = qualityMeta(quality.status);
   const ctaLabel =
-    view.riskCount > 0 ? `Смотреть ${view.riskCount} SKU-проблем` : "Смотреть проблемные SKU";
+    view.riskCount > 0
+      ? `Смотреть ${view.riskCount} ${pluralRu(
+          view.riskCount,
+          "проблемный товар",
+          "проблемных товара",
+          "проблемных товаров",
+        )}`
+      : "Смотреть проблемные товары";
+  const riskWord = pluralRu(view.riskCount, "товар", "товара", "товаров");
   const trustClass =
     quality.status === "high"
       ? "badge-success"
@@ -70,7 +79,7 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
 
       <div className="relative z-10 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="chip chip-accent">Аудит · {meta.period}</span>
+          <span className="chip chip-accent">Расчёт · {meta.period}</span>
           <span className="chip chip-outline lg:hidden">
             <Building2 size={13} aria-hidden="true" />
             {meta.company}
@@ -85,9 +94,9 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
         </h1>
 
         <p className="mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-          Выручка — ещё не прибыль. После себестоимости, логистики, склада и сборки остаётся{" "}
+          Выручка — ещё не прибыль. После закупки, доставки, склада и сборки остаётся{" "}
           <span className="font-bold text-ink">{formatPercent(summary.fullMargin)}</span> выручки.
-          Показываем, какие SKU её создают, а какие съедают.
+          Показываем, какие товары её создают, а какие съедают.
         </p>
 
         <div className="mt-6 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap">
@@ -106,8 +115,8 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
 
         <dl className="mt-7 flex flex-wrap gap-x-7 gap-y-3.5">
           <HeroMetric label="Выручка" value={summary.revenue} />
-          <HeroMetric label="Валовая прибыль" value={summary.grossProfit} />
-          <HeroMetric label="Полная прибыль" value={summary.fullProfit} />
+          <HeroMetric label="Прибыль после закупки" value={summary.grossProfit} />
+          <HeroMetric label="Прибыль после склада" value={summary.fullProfit} />
         </dl>
       </div>
 
@@ -129,10 +138,10 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 pt-0.5">
               <p className="text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-muted">
-                Полная прибыль
+                Прибыль после склада
               </p>
-              <p className="mt-2 max-w-[200px] text-xs leading-snug text-muted">
-                После себестоимости, склада, сборки и доставки
+              <p className="mt-2 max-w-[210px] text-xs leading-snug text-muted">
+                после аренды склада и постоянных зарплат · полная прибыль
               </p>
             </div>
             <ProgressRing
@@ -141,8 +150,8 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
               stroke={8}
               color={qualityInfo.color}
               suffix="%"
-              caption="данные"
-              ariaLabel={`Качество данных ${quality.score} из 100`}
+              caption="полнота"
+              ariaLabel={`Полнота данных ${quality.score} из 100`}
             />
           </div>
 
@@ -165,7 +174,7 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
             {view.riskCount > 0 && (
               <span className="badge badge-danger">
                 <TrendingDown size={13} aria-hidden="true" />−{formatCompactMoney(view.riskLoss)}{" "}
-                съедают {view.riskCount} SKU
+                {pluralRu(view.riskCount, "теряет", "теряют", "теряют")} {view.riskCount} {riskWord}
               </span>
             )}
           </div>
@@ -173,27 +182,27 @@ export function HeroSummary({ audit }: { audit: AuditData }) {
           <dl className="mt-5 space-y-2.5 border-t border-border pt-4 text-sm">
             <DriverRow
               icon={<Warehouse size={15} />}
-              label="Склад и персонал"
+              label="Расходы склада и зарплат"
               value={formatCompactMoney(summary.allocatedIndirect)}
               title={formatMoney(summary.allocatedIndirect)}
             />
             <DriverRow
               icon={<Calculator size={15} />}
-              label="Нераспределённые"
+              label="Расходы компании"
               value={formatCompactMoney(summary.unallocatedIndirect)}
-              title={formatMoney(summary.unallocatedIndirect)}
+              title={`Не отнесено на товары: ${formatMoney(summary.unallocatedIndirect)}`}
             />
             <DriverRow
               icon={<Percent size={15} />}
-              label="Валовая маржа"
+              label="Прибыль после закупки"
               value={formatPercent(summary.grossMargin)}
-              title={`Валовая прибыль ${formatMoney(summary.grossProfit)}`}
+              title={`Прибыль после закупки ${formatMoney(summary.grossProfit)}`}
             />
           </dl>
 
           <p className="mt-4 flex items-start gap-2 border-t border-border pt-3.5 text-xs font-semibold leading-snug text-muted">
             <ScanSearch size={15} className="mt-px shrink-0 text-accent" aria-hidden="true" />
-            Каждое число раскрывается: от выручки до полной прибыли
+            Каждое число раскрывается: от выручки до прибыли после склада
           </p>
         </div>
       </div>

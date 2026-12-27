@@ -153,7 +153,7 @@ describe("buildLandingSnapshot", () => {
     expect(snapshot.fullMargin).toBe(audit.summary.fullMargin);
     expect(snapshot.riskLoss).toBe(1_240_216);
     expect(snapshot.drivers).toEqual([
-      { label: "Площадь × дни запаса", amount: 5_400_000 },
+      { label: "Площадь × дни хранения", amount: 5_400_000 },
       { label: "Минуты сборки и упаковки", amount: 2_100_000 },
     ]);
   });

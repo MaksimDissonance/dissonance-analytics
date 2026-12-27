@@ -7,7 +7,7 @@ import { basisBadgeClass } from "@/lib/status";
 
 const HIGHLIGHT_KEYS = new Set(["grossProfit", "variableCosts", "contributionProfit", "allocatedIndirect", "fullProfit"]);
 
-/** Раскрывающийся блок «Основание расчёта»: компоненты, доли, формулы и источники. */
+/** Раскрывающийся блок «Что повлияло на расчёт»: компоненты, доли, формулы и источники. */
 export function BasisDetails({ sku }: { sku: Sku }) {
   const rows = buildBasisRows(sku);
   const qualityClass = sku.dataQuality === "факт" ? basisBadgeClass("факт") : basisBadgeClass("оценка");
@@ -16,15 +16,15 @@ export function BasisDetails({ sku }: { sku: Sku }) {
     <details className="card group mt-10 overflow-hidden sm:mt-14">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 transition-colors hover:bg-surface-2/40 sm:p-6 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
-          <p className="eyebrow">Основание расчёта</p>
+          <p className="eyebrow">Что повлияло на расчёт</p>
           <h2 className="mt-2 text-[1.4rem] leading-tight text-ink sm:text-[1.7rem]">
-            Из каких цифр и допущений собран результат
+            Из каких цифр и что мы приняли в расчёте
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             Компоненты, доли выручки, формулы и источники.{" "}
             {sku.qualityEstimated
-              ? "Часть драйверов рассчитана по оценке — такие строки помечены бейджем «оценка»."
-              : "Драйверы этого SKU подтверждены фактом."}
+              ? "Часть показателей рассчитана по оценке — такие строки помечены бейджем «оценка»."
+              : "Показатели этого товара подтверждены фактами."}
           </p>
         </div>
         <span
@@ -37,10 +37,10 @@ export function BasisDetails({ sku }: { sku: Sku }) {
 
       <div className="border-t border-border p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-muted">Качество данных SKU:</span>
+          <span className="text-xs font-bold text-muted">Полнота данных по товару:</span>
           <span className={qualityClass}>{sku.dataQuality}</span>
           {sku.qualityEstimated && (
-            <span className={basisBadgeClass("оценка")}>есть оценка драйверов</span>
+            <span className={basisBadgeClass("оценка")}>есть оценка показателей</span>
           )}
         </div>
 
@@ -48,7 +48,7 @@ export function BasisDetails({ sku }: { sku: Sku }) {
         <div className="mt-4 hidden overflow-x-auto lg:block">
           <table className="w-full min-w-[860px] border-collapse text-left text-sm">
             <caption className="sr-only">
-              Основание расчёта по SKU {sku.sku}: компоненты, суммы, доля выручки и источник
+              Что повлияло на расчёт по товару {sku.sku}: компоненты, суммы, доля выручки и источник
             </caption>
             <thead>
               <tr className="border-b border-border text-[0.66rem] font-bold uppercase tracking-[0.08em] text-muted">
@@ -142,7 +142,7 @@ export function BasisDetails({ sku }: { sku: Sku }) {
 
         <div className="mt-5 rounded-2xl bg-surface-2 px-4 py-3.5">
           <p className="text-[0.66rem] font-bold uppercase tracking-[0.12em] text-muted">
-            Формула полной прибыли
+            Формула прибыли после склада
           </p>
           <p className="mt-1.5 break-words text-sm leading-relaxed text-ink num">
             {formatMoney(sku.revenue)} − {formatMoney(sku.cogs)} − {formatMoney(sku.variableCosts)} −{" "}
@@ -150,7 +150,7 @@ export function BasisDetails({ sku }: { sku: Sku }) {
             <span className="font-extrabold">{formatMoney(sku.fullProfit)}</span>
           </p>
           <p className="mt-1 text-xs text-muted">
-            Выручка − себестоимость − переменные − распределённые постоянные
+            Выручка − закупка − переменные расходы − склад и зарплаты
           </p>
         </div>
       </div>

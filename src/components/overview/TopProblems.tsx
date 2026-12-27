@@ -2,14 +2,14 @@ import Link from "next/link";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import type { AuditData } from "@/lib/audit-types";
 import { deriveOverview } from "@/lib/audit-view";
-import { formatCompactMoney, formatMoney, formatPercent } from "@/lib/format";
+import { formatCompactMoney, formatMoney, formatPercent, pluralRu } from "@/lib/format";
 import { skuHref } from "@/lib/nav";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 const MAX_ROWS = 7;
 
-/** Топ проблемных SKU (risk/ballast) по полной прибыли: таблица на desktop, карточки на мобильном. */
+/** Товары, которые съедают прибыль (risk/ballast), по прибыли после склада: таблица на desktop, карточки на мобильном. */
 export function TopProblems({ audit }: { audit: AuditData }) {
   const view = deriveOverview(audit);
   const rows = view.topProblems.slice(0, MAX_ROWS);
@@ -20,13 +20,14 @@ export function TopProblems({ audit }: { audit: AuditData }) {
       <SectionHeading
         id="problems-title"
         eyebrow="Зона риска"
-        title="Топ SKU, которые съедают прибыль"
-        description="Отсортированы по полной прибыли: сверху — самые убыточные. Нажмите на строку, чтобы открыть карточку товара."
+        title="Товары, которые съедают прибыль"
+        description="Отсортированы по прибыли после склада: сверху — самые убыточные. Нажмите на строку, чтобы открыть карточку товара."
         aside={
           view.riskCount > 0 ? (
             <span className="badge badge-danger">
               <span className="dot" style={{ background: "var(--status-risk)" }} aria-hidden="true" />
-              −{formatCompactMoney(view.riskLoss)} у {view.riskCount} SKU
+              −{formatCompactMoney(view.riskLoss)} у {view.riskCount}{" "}
+              {pluralRu(view.riskCount, "товара", "товаров", "товаров")}
             </span>
           ) : undefined
         }
@@ -41,9 +42,9 @@ export function TopProblems({ audit }: { audit: AuditData }) {
             <ShieldCheck size={21} />
           </span>
           <div>
-            <p className="font-bold text-ink">Проблемных SKU нет</p>
+            <p className="font-bold text-ink">Проблемных товаров нет</p>
             <p className="mt-0.5 text-sm text-muted">
-              Все товары в текущем аудите приносят положительную полную прибыль.
+              Все товары в текущем расчёте приносят положительную прибыль после склада.
             </p>
           </div>
         </div>
@@ -54,12 +55,12 @@ export function TopProblems({ audit }: { audit: AuditData }) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[880px] border-collapse text-left text-sm">
                 <caption className="sr-only">
-                  Топ проблемных SKU по полной прибыли: {rows.length} из {total}
+                  Товары, которые съедают прибыль: {rows.length} из {total}
                 </caption>
                 <thead>
                   <tr className="border-b border-border bg-surface-2/70 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-muted">
                     <th scope="col" className="px-6 py-3.5 font-bold">
-                      SKU / товар
+                      Товар / артикул
                     </th>
                     <th scope="col" className="px-3 py-3.5 font-bold">
                       Статус
@@ -68,10 +69,10 @@ export function TopProblems({ audit }: { audit: AuditData }) {
                       Выручка
                     </th>
                     <th scope="col" className="px-3 py-3.5 text-right font-bold">
-                      Полная прибыль
+                      Прибыль после склада
                     </th>
                     <th scope="col" className="px-3 py-3.5 text-right font-bold">
-                      Полная маржа
+                      Прибыльность
                     </th>
                     <th scope="col" className="px-6 py-3.5 font-bold">
                       Что делать
@@ -151,7 +152,7 @@ export function TopProblems({ audit }: { audit: AuditData }) {
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-muted">
-                        Полная прибыль
+                        Прибыль после склада
                       </p>
                       <p className="mt-1 whitespace-nowrap text-xl font-extrabold leading-none tracking-[-0.02em] text-danger num">
                         {formatCompactMoney(sku.fullProfit)}
@@ -165,7 +166,7 @@ export function TopProblems({ audit }: { audit: AuditData }) {
                         </dd>
                       </div>
                       <div className="flex items-center justify-end gap-2">
-                        <dt className="text-muted">Маржа</dt>
+                        <dt className="text-muted">Прибыльность</dt>
                         <dd className="whitespace-nowrap font-bold text-danger num">
                           {formatPercent(sku.fullMargin)}
                         </dd>
@@ -190,7 +191,7 @@ export function TopProblems({ audit }: { audit: AuditData }) {
 
           <div className="flex flex-col gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p className="text-xs leading-relaxed text-muted">
-              Показаны {rows.length} из {total} SKU зоны риска и балласта.
+              Показаны {rows.length} из {total} · зона риска и убыток до склада.
               {view.riskCount > 0 && (
                 <> Зона риска забирает {formatCompactMoney(view.riskLoss)}.</>
               )}

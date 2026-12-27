@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowRight, ChartNoAxesColumnIncreasing, Info, X } from "lucide-react";
 
 /**
- * Плашка «Аудит прибыльности SKU» и маленькая кнопка-справка слева.
- * Кнопка открывает короткое объяснение термина, формулу и ссылки на демо и раздел «Как это работает».
+ * Плашка «Прибыль по каждому товару» и маленькая кнопка-справка слева.
+ * Кнопка открывает короткое объяснение, формулу и ссылки на демо-расчёт и раздел «Как это работает».
  */
 export function AuditChipInfo() {
   const [open, setOpen] = useState(false);
@@ -44,7 +44,7 @@ export function AuditChipInfo() {
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label="Что такое аудит прибыльности SKU — открыть пояснение"
+        aria-label="Как считается прибыль по товару — открыть пояснение"
         aria-expanded={open}
         aria-controls={panelId}
         title="Что это значит?"
@@ -55,15 +55,15 @@ export function AuditChipInfo() {
 
       <span className="chip chip-accent">
         <ChartNoAxesColumnIncreasing size={14} aria-hidden="true" />
-        Аудит прибыльности SKU
+        Прибыль по каждому товару
       </span>
 
       {open && (
         <div
           id={panelId}
           role="dialog"
-          aria-label="Что такое аудит прибыльности SKU"
-          className="audit-info-popover absolute left-0 top-full z-30 mt-2.5 w-[min(20rem,calc(100vw-4rem))] overflow-hidden rounded-[26px] border border-white/90 bg-white/95 p-5 text-left shadow-[0_24px_60px_rgba(16,17,20,0.14)] backdrop-blur-xl"
+          aria-label="Как считается прибыль по товару"
+          className="audit-info-popover absolute left-0 top-full z-30 mt-2.5 w-[min(22rem,calc(100vw-4rem))] overflow-hidden rounded-[26px] border border-white/90 bg-white/95 p-5 text-left shadow-[0_24px_60px_rgba(16,17,20,0.14)] backdrop-blur-xl"
         >
           <div
             className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-accent/10 blur-2xl"
@@ -82,7 +82,7 @@ export function AuditChipInfo() {
                   Простыми словами
                 </span>
                 <p className="mt-3 text-[0.95rem] font-extrabold leading-snug tracking-[-0.02em] text-ink">
-                  Что такое аудит прибыльности SKU
+                  Как считается прибыль по товару
                 </p>
               </div>
               <button
@@ -99,12 +99,12 @@ export function AuditChipInfo() {
             </div>
 
             <p className="mt-2.5 text-[0.8rem] leading-relaxed text-muted">
-              Считаем, сколько остаётся от каждого товара после закупки, доставки, склада, сборки и
-              возвратов. Видно, какие SKU зарабатывают, а какие съедают чужую прибыль.
+              Считаем, сколько остаётся от каждого товара после закупки, доставки, сборки и склада.
+              Видно, какие товары зарабатывают, а какие съедают чужую прибыль.
             </p>
 
             <p className="mt-3.5 rounded-2xl bg-accent-soft/70 px-3.5 py-3 text-[0.74rem] font-semibold leading-relaxed text-accent-soft-ink">
-              Выручка − закупка − доставка − склад = полная прибыль SKU
+              Выручка − закупка − доставка и сборка − склад и зарплаты = прибыль после склада
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold">
@@ -113,7 +113,7 @@ export function AuditChipInfo() {
                 className="inline-flex items-center gap-1 text-accent no-underline transition-colors hover:text-accent-hover"
                 onClick={() => setOpen(false)}
               >
-                Открыть демо-аудит
+                Открыть демо-расчёт
                 <ArrowRight size={13} aria-hidden="true" />
               </Link>
               <a

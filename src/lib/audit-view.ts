@@ -142,7 +142,7 @@ export function buildProfitMapDomain(
     negativeCount: skus.filter((sku) => sku.fullProfit < 0).length,
     axisNote: useTotal
       ? null
-      : "Суммарная полная прибыль не положительна, поэтому по вертикали — отклонение от максимального убытка.",
+      : "Суммарная прибыль после склада не положительна, поэтому по вертикали — отклонение от максимального убытка.",
   };
 }
 
@@ -195,13 +195,13 @@ export const FALLBACK_SNAPSHOT: LandingSnapshot = {
   unallocatedIndirect: 1_400_000,
   riskLoss: 1_240_216,
   drivers: [
-    { label: "Площадь × дни запаса", amount: 5_400_000 },
+    { label: "Площадь × дни хранения", amount: 5_400_000 },
     { label: "Минуты сборки и упаковки", amount: 2_100_000 },
   ],
 };
 
 const DEFAULT_DRIVERS: LandingDriver[] = [
-  { label: "Площадь × дни запаса", amount: null },
+  { label: "Площадь × дни хранения", amount: null },
   { label: "Минуты сборки и упаковки", amount: null },
   { label: "Заказы и доставка", amount: null },
 ];

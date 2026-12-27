@@ -13,6 +13,7 @@ import {
   formatMoney,
   formatNumber,
   formatPercent,
+  pluralRu,
 } from "@/lib/format";
 import {
   STATUS_COLORS,
@@ -154,11 +155,11 @@ export function ProfitScatter({
       viewBox={`0 0 ${width} ${height}`}
       className={cn("profit-scatter", className)}
       role="img"
-      aria-label={`Карта прибыльности: ${totalCount} SKU. По горизонтали — доля выручки, по вертикали — доля полной прибыли. ${negativeCount > 0 ? `${negativeCount} SKU ниже нуля.` : "Все SKU выше нуля."}`}
+      aria-label={`Карта прибыльности: ${totalCount} ${pluralRu(totalCount, "товар", "товара", "товаров")}. По горизонтали — доля выручки, по вертикали — доля прибыли после склада. ${negativeCount > 0 ? `${negativeCount} ${pluralRu(negativeCount, "товар", "товара", "товаров")} ниже нуля.` : "Все товары выше нуля."}`}
     >
       <title>Карта прибыльности ассортимента</title>
       <desc>
-        {`Горизонтальная ось — доля выручки SKU в процентах, вертикальная — доля полной прибыли. ${negativeCount} из ${totalCount} SKU расположены ниже нуля и уменьшают общую прибыль.`}
+        {`Горизонтальная ось — доля выручки товара в процентах, вертикальная — доля прибыли после склада. ${negativeCount} ${pluralRu(negativeCount, "товар расположен", "товара расположены", "товаров расположены")} ниже нуля и уменьшают общую прибыль.`}
       </desc>
 
       {hasNegativeZone && (
@@ -245,7 +246,7 @@ export function ProfitScatter({
         paintOrder="stroke"
       >
         <text x={left + 8} y={top + layout.zoneFont * 0.95} textAnchor="start" fill="var(--accent)" fillOpacity={0.55}>
-          Звёзды
+          Лидеры по прибыли
         </text>
         <text
           x={plotRight - 6}
@@ -254,7 +255,7 @@ export function ProfitScatter({
           fill="var(--muted)"
           fillOpacity={0.8}
         >
-          Доноры
+          Мало прибыли
         </text>
         {hasNegativeZone && (
           <text x={plotRight - 6} y={zoneLabelY} textAnchor="end" fill="#E11D48" fillOpacity={0.6}>
@@ -272,7 +273,7 @@ export function ProfitScatter({
           <g key={point.sku.sku} className="scatter-point">
             <circle cx={cx} cy={cy} r={r} fill={color} fillOpacity={0.24} stroke={color} strokeWidth={1.8} />
             <title>
-              {`${point.sku.sku} · ${point.sku.name}: полная прибыль ${formatMoney(point.sku.fullProfit)}, полная маржа ${formatPercent(point.sku.fullMargin)}`}
+              {`${point.sku.sku} · ${point.sku.name}: прибыль после склада ${formatMoney(point.sku.fullProfit)}, прибыльность ${formatPercent(point.sku.fullMargin)}`}
             </title>
           </g>
         );
@@ -349,7 +350,7 @@ export function ProfitScatter({
           fontWeight={600}
           fill="var(--muted)"
         >
-          Доля полной прибыли, %
+          Доля прибыли после склада, %
         </text>
       )}
     </svg>
@@ -369,13 +370,13 @@ export function ProfitMap({ audit }: { audit: AuditData }) {
           <SectionHeading
             id="map-title"
             eyebrow="Карта прибыльности"
-            title="Кто кормит, а кто кормится"
-            description="По горизонтали — доля выручки, по вертикали — доля полной прибыли. Точки ниже нуля съедают чужую прибыль."
+            title="Кто зарабатывает, а кто теряет"
+            description="По горизонтали — доля выручки, по вертикали — доля прибыли после склада. Точки ниже нуля съедают чужую прибыль."
           />
 
           <ul
             className="mt-6 grid gap-2 min-[440px]:grid-cols-2 lg:grid-cols-1"
-            aria-label="Статусы SKU"
+            aria-label="Статусы товаров"
           >
             {STATUS_LEGEND_ORDER.map((status) => (
               <li
@@ -402,9 +403,9 @@ export function ProfitMap({ audit }: { audit: AuditData }) {
             <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted">
               <Info size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
               <span>
-                Топ-10 SKU дают{" "}
+                Топ-10 товаров дают{" "}
                 <span className="font-bold text-ink">{formatPercent(summary.top10ProfitShare)}</span>{" "}
-                положительной полной прибыли.
+                прибыли после склада.
               </span>
             </p>
           )}
@@ -412,9 +413,9 @@ export function ProfitMap({ audit }: { audit: AuditData }) {
 
         <div className="card min-w-0 p-3 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 pb-2 text-xs font-semibold text-muted">
-            <span>Размер точки — доля выручки SKU</span>
+            <span>Размер точки — доля выручки товара</span>
             <span className="num">
-              {skus.length} SKU
+              {skus.length} {pluralRu(skus.length, "товар", "товара", "товаров")}
               {domainInfo && domainInfo.negativeCount > 0 ? ` · ${domainInfo.negativeCount} ниже нуля` : ""}
             </span>
           </div>
@@ -422,7 +423,7 @@ export function ProfitMap({ audit }: { audit: AuditData }) {
           {domainInfo ? (
             <>
               <p className="px-1 pb-2 text-[0.7rem] font-semibold leading-snug text-muted sm:hidden">
-                По вертикали — доля полной прибыли, % · по горизонтали — доля выручки, %
+                По вертикали — доля прибыли после склада, % · по горизонтали — доля выручки, %
               </p>
               <div className="sm:hidden">
                 <ProfitScatter audit={audit} variant="mobile" />
@@ -436,7 +437,7 @@ export function ProfitMap({ audit }: { audit: AuditData }) {
             </>
           ) : (
             <p className="px-1 py-10 text-center text-sm text-muted">
-              В аудите нет SKU, чтобы построить карту.
+              В расчёте нет товаров, чтобы построить карту.
             </p>
           )}
         </div>

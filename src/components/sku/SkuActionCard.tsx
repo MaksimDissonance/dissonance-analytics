@@ -31,9 +31,9 @@ function buildAdvice(sku: Sku): ActionAdvice {
       return {
         icon: Tag,
         tone: "danger",
-        note: `Полная прибыль отрицательная (${formatMoney(sku.fullProfit)}), но вклад положительный (${formatMoney(sku.contributionProfit)}). Если просто вывести SKU, прибыль упадёт на ${formatMoney(sku.contributionProfit)} — постоянные расходы перераспределятся на оставшиеся товары. Сначала цена и затраты.`,
-        priceNote: `Цена безубыточности — ${breakeven} при текущей ${current}: нужно +${lift} к цене.`,
-        effectLabel: "Эффект для полной прибыли, если поднять цену до безубыточной",
+        note: `${sku.statusLabel}: после склада и зарплат товар убыточен (${formatMoney(sku.fullProfit)}), но до склада приносит ${formatMoney(sku.contributionProfit)} прибыли после переменных расходов. Если просто убрать товар, прибыль упадёт на ${formatMoney(sku.contributionProfit)} — постоянные расходы перераспределятся на оставшиеся товары. Сначала цена и расходы.`,
+        priceNote: `Цена без убытка — ${breakeven} при текущей ${current}: нужно +${lift} к цене.`,
+        effectLabel: "Эффект для прибыли после склада, если поднять цену до безубыточной",
         effectText: formatMoney(sku.actionEffect, { sign: true }),
         effectSign: 1,
       };
@@ -41,9 +41,9 @@ function buildAdvice(sku: Sku): ActionAdvice {
       return {
         icon: PackageX,
         tone: "danger",
-        note: `Отрицательный вклад: ${formatMoney(sku.contributionProfit)} в маржинальной прибыли. Вывод улучшит полную прибыль на ${formatMoney(sku.actionEffect)} — постоянные расходы перераспределятся на оставшиеся товары.`,
-        priceNote: `Цена безубыточности — ${breakeven} при текущей ${current}: нужно +${lift} к цене. Это альтернатива выводу, если спрос выдержит подъём.`,
-        effectLabel: "Эффект для полной прибыли, если вывести SKU",
+        note: `${sku.statusLabel}: после переменных расходов товар теряет ${formatMoney(Math.abs(sku.contributionProfit))} — убыток ещё до склада. Если вывести товар из ассортимента, прибыль после склада вырастет на ${formatMoney(sku.actionEffect)} — постоянные расходы перераспределятся на оставшиеся товары.`,
+        priceNote: `Цена без убытка — ${breakeven} при текущей ${current}: нужно +${lift} к цене. Это альтернатива выводу, если спрос выдержит подъём.`,
+        effectLabel: "Эффект для прибыли после склада, если вывести товар",
         effectText: formatMoney(sku.actionEffect, { sign: true }),
         effectSign: 1,
       };
@@ -51,21 +51,21 @@ function buildAdvice(sku: Sku): ActionAdvice {
       return {
         icon: TrendingUp,
         tone: "success",
-        note: `Звезда: полная маржа ${formatPercent(sku.fullMargin)}. Расширяйте полку и каналы и защищайте маржу от лишних скидок.`,
+        note: `${sku.statusLabel}: прибыльность ${formatPercent(sku.fullMargin)}. Расширяйте полку и каналы и защищайте прибыль от лишних скидок.`,
         priceNote:
           cushion > 0
-            ? `Текущая цена ${current} выше безубыточной ${breakeven} — запас прочности ${formatPercent(cushion)}.`
-            : `Цена безубыточности — ${breakeven} при текущей ${current}.`,
+            ? `Текущая цена ${current} выше цены без убытка ${breakeven} — запас прочности ${formatPercent(cushion)}.`
+            : `Цена без убытка — ${breakeven} при текущей ${current}.`,
         effectLabel: "Потенциал: рост продаж на 10%",
-        effectText: `+${formatMoney(sku.actionEffect)} маржинальной прибыли`,
+        effectText: `+${formatMoney(sku.actionEffect)} прибыли после переменных расходов`,
         effectSign: 1,
       };
     case "donor":
       return {
         icon: Scale,
         tone: "accent",
-        note: `Донор: полная маржа ${formatPercent(sku.fullMargin)} при доле выручки ${formatPercent(sku.revenueShare)}. Товар даёт объём, но почти не зарабатывает — пересмотрите цену и закупку.`,
-        priceNote: `Цена безубыточности — ${breakeven} при текущей ${current}.`,
+        note: `${sku.statusLabel}: прибыльность ${formatPercent(sku.fullMargin)} при доле выручки ${formatPercent(sku.revenueShare)}. Товар даёт объём, но мало зарабатывает — пересмотрите цену и закупку.`,
+        priceNote: `Цена без убытка — ${breakeven} при текущей ${current}.`,
         effectLabel: "Эффект повышения цены на 3%",
         effectText: formatMoney(sku.actionEffect, { sign: true }),
         effectSign: 1,
@@ -75,8 +75,8 @@ function buildAdvice(sku: Sku): ActionAdvice {
       return {
         icon: ShieldCheck,
         tone: "neutral",
-        note: `Стабильный SKU: полная маржа ${formatPercent(sku.fullMargin)}, полная прибыль ${formatMoney(sku.fullProfit)}. Сохраняйте маржу и следите, чтобы рост закупки или доставки не увёл товар в минус.`,
-        priceNote: `Цена безубыточности — ${breakeven} при текущей ${current}.`,
+        note: `${sku.statusLabel}: прибыльность ${formatPercent(sku.fullMargin)}, прибыль после склада ${formatMoney(sku.fullProfit)}. Сохраняйте прибыльность и следите, чтобы рост закупки или доставки не увёл товар в минус.`,
+        priceNote: `Цена без убытка — ${breakeven} при текущей ${current}.`,
         effectLabel: null,
         effectText: null,
         effectSign: 0,

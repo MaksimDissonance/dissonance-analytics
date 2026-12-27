@@ -23,36 +23,36 @@ export function KpiGrid({ audit }: { audit: AuditData }) {
   const cards: KpiCard[] = [
     {
       key: "revenue",
-      label: "Выручка нетто",
+      label: "Выручка",
       icon: CircleDollarSign,
       value: summary.revenue,
-      hint: `Уже за вычетом скидок (${formatCompactMoney(summary.totalDiscount)}) и возвратов (${formatCompactMoney(summary.totalReturnsAmount)}).`,
+      hint: `После скидок (${formatCompactMoney(summary.totalDiscount)}) и возвратов (${formatCompactMoney(summary.totalReturnsAmount)}).`,
     },
     {
       key: "gross",
-      label: "Валовая прибыль",
+      label: "Прибыль после закупки",
       icon: Layers,
       value: summary.grossProfit,
       margin: formatPercent(summary.grossMargin),
-      hint: "Выручка минус себестоимость проданных товаров.",
+      hint: "Выручка минус закупка · валовая прибыль.",
     },
     {
       key: "contribution",
-      label: "Маржинальная прибыль",
+      label: "Прибыль после переменных расходов",
       icon: ChartNoAxesCombined,
       value: summary.contributionProfit,
       margin: formatPercent(summary.contributionMargin),
-      hint: "После сборки, доставки, комиссий и возвратов.",
+      hint: "После доставки, сборки, комиссий и возвратов · маржинальная прибыль.",
     },
     {
       key: "allocated",
-      label: "Распределённые постоянные",
+      label: "Расходы склада и зарплат",
       icon: Warehouse,
       value: summary.allocatedIndirect,
       hint:
         summary.unallocatedIndirect > 0
-          ? `Склад и персонал по драйверам. И ещё ${formatCompactMoney(summary.unallocatedIndirect)} не распределены.`
-          : "Склад и персонал по драйверам. Все постоянные расходы распределены на SKU.",
+          ? `Отнесены на товары по площади, дням хранения и минутам сборки. Ещё ${formatCompactMoney(summary.unallocatedIndirect)} расходов компании не отнесены на товары.`
+          : "Отнесены на товары по площади, дням хранения и минутам сборки. Все постоянные расходы отнесены на товары.",
     },
   ];
 
@@ -84,7 +84,7 @@ export function KpiGrid({ audit }: { audit: AuditData }) {
               </p>
               {card.margin && (
                 <p className="mt-1.5">
-                  <span className="badge badge-success">маржа {card.margin}</span>
+                  <span className="badge badge-success">{card.margin} выручки</span>
                 </p>
               )}
               <p className="mt-2 text-xs leading-relaxed text-muted">{card.hint}</p>

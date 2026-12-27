@@ -15,18 +15,18 @@ type SortKey = "fullAsc" | "fullDesc" | "revenueDesc" | "marginAsc";
 const DEFAULT_SORT: SortKey = "fullAsc";
 
 const STATUS_FILTERS: ReadonlyArray<{ key: StatusFilter; label: string; color: string }> = [
-  { key: "all", label: "Все", color: "var(--accent)" },
+  { key: "all", label: "Все товары", color: "var(--accent)" },
   { key: "zone", label: "Зона риска", color: "var(--status-risk)" },
-  { key: "star", label: "Звёзды", color: "var(--status-star)" },
-  { key: "donor", label: "Доноры", color: "var(--status-donor)" },
+  { key: "star", label: "Лидеры", color: "var(--status-star)" },
+  { key: "donor", label: "Мало прибыли", color: "var(--status-donor)" },
   { key: "stable", label: "Стабильные", color: "var(--status-stable)" },
 ];
 
 const SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
-  { value: "fullAsc", label: "Прибыль ↑ — убыточные первыми" },
-  { value: "fullDesc", label: "Прибыль ↓ — прибыльные первыми" },
+  { value: "fullAsc", label: "Прибыль после склада ↑ — сначала убыточные" },
+  { value: "fullDesc", label: "Прибыль после склада ↓ — сначала прибыльные" },
   { value: "revenueDesc", label: "Выручка ↓" },
-  { value: "marginAsc", label: "Маржа ↑ — сначала тонкие" },
+  { value: "marginAsc", label: "Прибыльность ↑ — сначала низкая" },
 ];
 
 function countForFilter(filter: StatusFilter, summary: AuditSummary): number {
@@ -56,7 +56,7 @@ function marginColor(margin: number): string {
   return "var(--ink)";
 }
 
-/** Каталог SKU: фильтры по статусу, поиск, категория и канал, сортировка, таблица на desktop и карточки на мобильном. */
+/** Каталог товаров: фильтры по статусу, поиск, категория и канал, сортировка, таблица на desktop и карточки на мобильном. */
 export function SkuExplorer({ skus, summary }: { skus: Sku[]; summary: AuditSummary }) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
@@ -289,7 +289,7 @@ export function SkuExplorer({ skus, summary }: { skus: Sku[]; summary: AuditSumm
             <SearchX size={24} />
           </span>
           <h3 className="mt-4 text-2xl text-ink">
-            {skus.length === 0 ? "В аудите нет товаров" : "Ничего не нашлось"}
+            {skus.length === 0 ? "В расчёте нет товаров" : "Ничего не нашлось"}
           </h3>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
             {skus.length === 0
@@ -310,13 +310,13 @@ export function SkuExplorer({ skus, summary }: { skus: Sku[]; summary: AuditSumm
             <div className="overflow-x-auto">
               <table className="w-full min-w-[940px] border-collapse text-left text-sm">
                 <caption className="sr-only">
-                  Каталог товаров: показано {filtered.length} из {skus.length} SKU. По умолчанию сначала
+                  Каталог товаров: показано {filtered.length} из {skus.length}. По умолчанию сначала
                   убыточные.
                 </caption>
                 <thead>
                   <tr className="border-b border-border bg-surface-2/70 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-muted">
                     <th scope="col" className="px-5 py-3.5 font-bold">
-                      SKU / название
+                      Товар / артикул
                     </th>
                     <th scope="col" className="px-3 py-3.5 font-bold">
                       Статус
@@ -325,16 +325,16 @@ export function SkuExplorer({ skus, summary }: { skus: Sku[]; summary: AuditSumm
                       Выручка
                     </th>
                     <th scope="col" className="px-3 py-3.5 text-right font-bold">
-                      Валовая
+                      После закупки
                     </th>
                     <th scope="col" className="px-3 py-3.5 text-right font-bold">
-                      Полная
+                      После склада
                     </th>
                     <th scope="col" className="px-3 py-3.5 text-right font-bold">
-                      Полная маржа
+                      Прибыльность
                     </th>
                     <th scope="col" className="px-5 py-3.5 font-bold">
-                      Действие
+                      Что делать
                     </th>
                   </tr>
                 </thead>
@@ -412,7 +412,7 @@ export function SkuExplorer({ skus, summary }: { skus: Sku[]; summary: AuditSumm
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[0.64rem] font-bold uppercase tracking-[0.1em] text-muted">
-                        Полная прибыль
+                        Прибыль после склада
                       </p>
                       <p
                         className="mt-1 whitespace-nowrap text-xl font-extrabold leading-none tracking-[-0.02em] num"
@@ -429,7 +429,7 @@ export function SkuExplorer({ skus, summary }: { skus: Sku[]; summary: AuditSumm
                         </dd>
                       </div>
                       <div className="flex items-center justify-end gap-2">
-                        <dt className="text-muted">Маржа</dt>
+                        <dt className="text-muted">Прибыльность</dt>
                         <dd
                           className="whitespace-nowrap font-bold num"
                           style={{ color: marginColor(item.fullMargin) }}
@@ -442,7 +442,7 @@ export function SkuExplorer({ skus, summary }: { skus: Sku[]; summary: AuditSumm
 
                   <div className="mt-auto flex items-start justify-between gap-2 border-t border-border pt-3 text-xs leading-snug">
                     <span className="min-w-0 text-muted">
-                      Действие: <span className="font-semibold text-ink">{item.actionTitle}</span>
+                      Что делать: <span className="font-semibold text-ink">{item.actionTitle}</span>
                     </span>
                     <ArrowUpRight
                       size={16}

@@ -28,10 +28,10 @@ export function LandingHeader() {
 
         <div className="flex items-center gap-2">
           <Link href="/app/import" className="btn btn-outline btn-sm hidden sm:inline-flex">
-            Загрузить выгрузку
+            Загрузить свои данные
           </Link>
           <Link href="/app" className="btn btn-primary">
-            Открыть демо-аудит
+            Открыть демо-расчёт
           </Link>
         </div>
       </div>

@@ -62,6 +62,30 @@ describe("buildWaterfall", () => {
     }
   });
 
+  it("uses plain-language rows from revenue to profit after warehouse", () => {
+    const waterfall = buildWaterfall(sku("VEC-001"));
+    const labels = waterfall.rows.map((row) => [row.key, row.label]);
+
+    expect(labels).toEqual([
+      ["revenue", "Выручка"],
+      ["cogs", "Закупка"],
+      ["grossProfit", "Прибыль после закупки"],
+      ["packagingCost", "Упаковка"],
+      ["assemblyCost", "Сборка"],
+      ["deliveryCost", "Доставка"],
+      ["commission", "Комиссии"],
+      ["returnsCost", "Возвраты"],
+      ["otherVariable", "Прочие переменные"],
+      ["contributionProfit", "Прибыль после переменных расходов"],
+      ["storageCost", "Хранение"],
+      ["fixedLaborCost", "Постоянные зарплаты склада"],
+      ["fullProfit", "Прибыль после склада"],
+    ]);
+    for (const row of waterfall.rows) {
+      expect(row.label, row.key).not.toMatch(/маржа|маржинальн|себестоимост|полная прибыль|SKU/i);
+    }
+  });
+
   it("does not divide by zero when revenue is zero", () => {
     const zeroSku: Sku = {
       ...sku("VEC-011"),
@@ -109,15 +133,31 @@ describe("buildDrivers", () => {
     }
   });
 
-  it("explains delivery and storage as the main margin killers when they dominate", () => {
+  it("explains delivery and storage as the main profit drains when they dominate", () => {
     const deliveryTop = buildDrivers(sku("VEC-013"));
     expect(deliveryTop[0].key).toBe("delivery");
-    expect(deliveryTop[0].explanation).toContain("главный убийца маржи");
+    expect(deliveryTop[0].label).toBe("Доставка");
+    expect(deliveryTop[0].explanation).toContain("прибыль тает быстрее всего");
+    expect(deliveryTop[0].explanation).not.toMatch(/марж/i);
 
     const storageTop = buildDrivers(sku("VEC-017"));
     expect(storageTop[0].key).toBe("storage");
     expect(storageTop[0].explanation).toContain("оценка");
     expect(storageTop[0].explanation).toContain("площадь·дней");
+    expect(storageTop[0].explanation).not.toMatch(/марж/i);
+  });
+
+  it("uses fallback labels without jargon", () => {
+    const noLabelSku: Sku = {
+      ...sku("VEC-001"),
+      topDriver: { ...sku("VEC-001").topDriver, label: "" },
+    };
+    const drivers = buildDrivers(noLabelSku);
+    expect(drivers[0].label).toBe("Закупка");
+    for (const driver of drivers) {
+      expect(driver.label).not.toMatch(/себестоимост|SKU/i);
+      expect(driver.explanation).not.toMatch(/марж|SKU/i);
+    }
   });
 });
 
@@ -157,7 +197,31 @@ describe("buildBasisRows", () => {
       "fixedLaborCost",
       "allocatedIndirect",
     ]);
-    expect(estimated.find((row) => row.key === "storageCost")?.source).toContain("прокси");
+    expect(estimated.find((row) => row.key === "storageCost")?.source).toContain(
+      "оценена по объёму",
+    );
+    expect(estimated.find((row) => row.key === "fixedLaborCost")?.source).toContain(
+      "рассчитан по оценке",
+    );
+  });
+
+  it("labels basis rows and sources in plain language", () => {
+    const rows = buildBasisRows(sku("VEC-001"));
+    const byKey = new Map(rows.map((row) => [row.key, row]));
+
+    expect(byKey.get("revenue")?.label).toBe("Выручка");
+    expect(byKey.get("cogs")?.label).toBe("Закупка");
+    expect(byKey.get("grossProfit")?.label).toBe("Прибыль после закупки");
+    expect(byKey.get("contributionProfit")?.label).toBe("Прибыль после переменных расходов");
+    expect(byKey.get("fixedLaborCost")?.label).toBe("Постоянные зарплаты склада");
+    expect(byKey.get("allocatedIndirect")?.label).toBe("Расходы склада и зарплат");
+    expect(byKey.get("fullProfit")?.label).toBe("Прибыль после склада");
+    expect(byKey.get("storageCost")?.source).toContain("Площадь × дни хранения");
+    expect(byKey.get("fixedLaborCost")?.source).toContain("Минуты сборки и упаковки");
+    for (const row of rows) {
+      expect(row.label, row.key).not.toMatch(/марж|драйвер|SKU|себестоимост|полная прибыль/i);
+      expect(row.source, row.key).not.toMatch(/драйвер|SKU|прокси/i);
+    }
   });
 
   it("does not divide by zero revenue", () => {

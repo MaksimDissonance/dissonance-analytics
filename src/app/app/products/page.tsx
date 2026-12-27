@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Товары",
-  description: "Каталог SKU: выручка, полная прибыль, маржа и действие по каждому товару.",
+  description: "Каталог товаров: выручка, прибыль после склада, прибыльность и что делать по каждому товару.",
 };
 
 export default async function ProductsPage() {
@@ -20,7 +20,7 @@ export default async function ProductsPage() {
     return (
       <NoAuditState
         eyebrow="Товары"
-        description="Загрузите выгрузку из 1С по нашему шаблону или откройте демо-аудит — каталог SKU с прибылью, маржой и действиями появится здесь."
+        description="Загрузите выгрузку из 1С по нашему шаблону или откройте демо-расчёт — каталог товаров с прибылью, прибыльностью и действиями появится здесь."
       />
     );
   }
@@ -44,11 +44,11 @@ export default async function ProductsPage() {
             Товары
           </span>
           <h1 className="mt-4 text-[2.05rem] leading-[1.04] text-ink sm:text-[2.7rem] lg:text-[3.1rem]">
-            Все SKU <span className="text-accent">под контролем</span>
+            Все товары <span className="text-accent">под контролем</span>
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
             {summary.skuCount} {pluralRu(summary.skuCount, "товар", "товара", "товаров")} с выручкой{" "}
-            {formatCompactMoney(summary.revenue)} и полной прибылью{" "}
+            {formatCompactMoney(summary.revenue)} и прибылью после склада{" "}
             {formatCompactMoney(summary.fullProfit)}. Сначала показываем убыточные — разберитесь, кто
             съедает прибыль, а кто её приносит.
           </p>
@@ -68,7 +68,7 @@ export default async function ProductsPage() {
           </div>
           <div>
             <dt className="text-[0.64rem] font-bold uppercase tracking-[0.12em] text-muted">
-              Полная прибыль
+              Прибыль после склада
             </dt>
             <dd
               className="mt-1 whitespace-nowrap text-base font-extrabold tracking-[-0.02em] num sm:text-xl"
@@ -79,7 +79,7 @@ export default async function ProductsPage() {
           </div>
           <div>
             <dt className="text-[0.64rem] font-bold uppercase tracking-[0.12em] text-muted">
-              Полная маржа
+              Прибыльность
             </dt>
             <dd className="mt-1 whitespace-nowrap text-base font-extrabold tracking-[-0.02em] text-ink num sm:text-xl">
               {formatPercent(summary.fullMargin)}

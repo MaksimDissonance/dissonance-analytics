@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import type { Sku, SkuStatus } from "@/lib/audit-types";
 import { cn } from "@/lib/cn";
-import { formatMoney, formatPercent } from "@/lib/format";
+import { formatMoney, formatPercent, pluralRu } from "@/lib/format";
 import { computeScenario } from "@/lib/scenario";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
@@ -35,9 +35,9 @@ interface Lever {
 }
 
 const LEVERS: readonly Lever[] = [
-  { key: "price", label: "Цена", hint: "отпускной цене оставшихся SKU", min: -20, max: 30 },
-  { key: "cogs", label: "Закупка", hint: "себестоимости оставшихся SKU", min: -20, max: 30 },
-  { key: "delivery", label: "Доставка", hint: "стоимости доставки оставшихся SKU", min: -30, max: 30 },
+  { key: "price", label: "Цена", hint: "отпускной цене оставшихся товаров", min: -20, max: 30 },
+  { key: "cogs", label: "Закупка", hint: "закупке оставшихся товаров", min: -20, max: 30 },
+  { key: "delivery", label: "Доставка", hint: "стоимости доставки оставшихся товаров", min: -30, max: 30 },
 ];
 
 const INITIAL_LEVERS: Record<LeverKey, number> = { price: 0, cogs: 0, delivery: 0 };
@@ -73,7 +73,7 @@ function effectColor(value: number): string {
   return "var(--muted)";
 }
 
-/** Сценарии «что если»: цена, закупка, доставка и исключение SKU с честным разложением эффекта. */
+/** Сценарии «что если»: цена, закупка, доставка и исключение товаров с честным разложением эффекта. */
 export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
   const [levers, setLevers] = useState<Record<LeverKey, number>>(INITIAL_LEVERS);
   const [excluded, setExcluded] = useState<string[]>([]);
@@ -127,6 +127,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
     [selectedSkus],
   );
 
+  const excludedPositiveCount = selectedSkus.filter((item) => item.contributionProfit > 0).length;
   const isDirty =
     levers.price !== 0 ||
     levers.cogs !== 0 ||
@@ -181,12 +182,12 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
     },
     {
       key: "exclude",
-      label: "Исключение SKU",
+      label: "Исключение товаров",
       icon: PackageX,
       detail:
         result.excludedCount === 0
           ? "никто не исключён"
-          : `исключено ${result.excludedCount} SKU · их вклад ${formatMoney(result.excludedContribution, { sign: true })}`,
+          : `исключено ${result.excludedCount} ${pluralRu(result.excludedCount, "товар", "товара", "товаров")} · прибыль до склада ${formatMoney(result.excludedContribution, { sign: true })}`,
       amount: result.excludeEffect,
     },
   ];
@@ -226,7 +227,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
               Что будет, если
             </h2>
             <p className="mt-0.5 text-xs text-muted">
-              Цена, закупка, доставка и исключение SKU
+              Цена, закупка, доставка и исключение товаров
             </p>
           </div>
         </div>
@@ -281,7 +282,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
 
         <div className="mt-6 border-t border-border pt-5">
           <div className="min-w-0">
-            <h3 className="text-sm font-extrabold text-ink">Какие SKU исключить</h3>
+            <h3 className="text-sm font-extrabold text-ink">Какие товары исключить</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               Отметьте товары, которые убираем из ассортимента. Постоянные расходы останутся и
               перераспределятся на оставшиеся.
@@ -289,7 +290,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <div className="segmented" role="group" aria-label="Какие SKU показать в списке">
+            <div className="segmented" role="group" aria-label="Какие товары показать в списке">
               <button
                 type="button"
                 aria-pressed={scope === "zone"}
@@ -328,7 +329,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
           )}
 
           {selectedSkus.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Исключённые SKU">
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Исключённые товары">
               {selectedSkus.map((item) => (
                 <li key={item.sku}>
                   <button
@@ -348,7 +349,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
 
           <div className="relative mt-3">
             <label htmlFor={searchId} className="sr-only">
-              Поиск SKU для исключения
+              Поиск товара для исключения
             </label>
             <Search
               size={16}
@@ -367,7 +368,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
 
           <fieldset className="mt-3">
             <legend className="sr-only">
-              {scope === "zone" ? "SKU зоны риска для исключения" : "Все SKU для исключения"}
+              {scope === "zone" ? "Товары зоны риска для исключения" : "Все товары для исключения"}
             </legend>
             <div className="max-h-[380px] space-y-2 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface-2/40 p-2">
               {visibleSkus.length === 0 ? (
@@ -409,7 +410,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
                         </span>
                         <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                           <span>
-                            Вклад:{" "}
+                            Прибыль до склада:{" "}
                             <span
                               className="whitespace-nowrap font-bold num"
                               style={{
@@ -421,7 +422,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
                             </span>
                           </span>
                           <span>
-                            Полная:{" "}
+                            После склада:{" "}
                             <span
                               className="whitespace-nowrap font-bold num"
                               style={{ color: item.fullProfit < 0 ? "var(--danger)" : "var(--ink)" }}
@@ -456,7 +457,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
                   id="scenario-result-title"
                   className="mt-2 text-[1.35rem] leading-tight text-ink sm:text-[1.6rem]"
                 >
-                  Полная прибыль
+                  Прибыль после склада и зарплат
                 </h2>
               </div>
               <button
@@ -494,14 +495,14 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
             <p className="relative z-10 mt-2.5 text-sm text-muted">
               Было:{" "}
               <span className="font-bold text-ink num">{formatMoney(result.baseProfit)}</span> · база —
-              активный аудит
+              активный расчёт
             </p>
           </div>
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-border p-5 sm:p-6">
             <div className="min-w-0">
               <dt className="text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted">
-                Маржинальная прибыль
+                Прибыль после переменных расходов
               </dt>
               <dd className="mt-1.5 whitespace-nowrap text-[1.2rem] font-extrabold leading-none tracking-[-0.02em] text-ink num sm:text-[1.45rem]">
                 {formatMoney(result.scenarioContribution)}
@@ -516,7 +517,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
 
             <div className="min-w-0">
               <dt className="text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted">
-                Полная маржа
+                Прибыльность
               </dt>
               <dd
                 className="mt-1.5 whitespace-nowrap text-[1.2rem] font-extrabold leading-none tracking-[-0.02em] num sm:text-[1.45rem]"
@@ -537,23 +538,22 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
 
             <div className="min-w-0">
               <dt className="text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted">
-                SKU с отрицательной полной прибылью
+                Товаров с убытком после склада
               </dt>
               <dd
                 className="mt-1.5 whitespace-nowrap text-[1.2rem] font-extrabold leading-none tracking-[-0.02em] num sm:text-[1.45rem]"
                 style={{ color: result.negativeAfter > 0 ? "var(--danger)" : "var(--success-ink)" }}
               >
-                {result.negativeAfter}
+                {result.negativeBefore} → {result.negativeAfter}
               </dd>
               <dd className="mt-2 text-xs leading-relaxed text-muted">
-                было <span className="num">{result.negativeBefore}</span> из{" "}
-                <span className="num">{result.remainingCount}</span> оставшихся
+                из <span className="num">{result.remainingCount}</span> оставшихся товаров
               </dd>
             </div>
 
             <div className="min-w-0">
               <dt className="text-[0.66rem] font-bold uppercase tracking-[0.1em] text-muted">
-                Осталось SKU
+                Осталось товаров
               </dt>
               <dd className="mt-1.5 whitespace-nowrap text-[1.2rem] font-extrabold leading-none tracking-[-0.02em] text-ink num sm:text-[1.45rem]">
                 {result.remainingCount}
@@ -574,10 +574,17 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
             <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
             <p>
               <span className="font-extrabold">
-                Вы исключаете SKU с положительным вкладом (+{formatMoney(excludedPositive)}).
+                Вы исключаете {excludedPositiveCount}{" "}
+                {pluralRu(
+                  excludedPositiveCount,
+                  "товар, который приносит",
+                  "товара, которые приносят",
+                  "товаров, которые приносят",
+                )}{" "}
+                {formatMoney(excludedPositive)} прибыли до склада.
               </span>{" "}
-              Это уменьшит полную прибыль: постоянные расходы лягут на оставшиеся товары. Убыточных
-              SKU может стать меньше, но денег — тоже.
+              Это уменьшит прибыль после склада: постоянные расходы лягут на оставшиеся товары.
+              Убыточных товаров может стать меньше, но денег — тоже.
             </p>
           </div>
         )}
@@ -616,7 +623,7 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
             })}
           </ul>
           <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-3.5">
-            <span className="text-sm font-extrabold text-ink">Итого изменение полной прибыли</span>
+            <span className="text-sm font-extrabold text-ink">Итого изменение прибыли после склада</span>
             <span
               className="shrink-0 whitespace-nowrap text-base font-extrabold num"
               style={{ color: deltaColor }}
@@ -636,9 +643,9 @@ export function ScenarioWorkbench({ skus }: { skus: Sku[] }) {
           <div className="min-w-0">
             <h2 className="text-sm font-extrabold text-ink">Что важно помнить</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Сценарий не прогнозирует спрос: цена и объёмы считаются независимыми. Исключение SKU
-              не убирает постоянные расходы — они перераспределяются на оставшиеся. Смотрите на
-              вклад, а не только на полную прибыль.
+              Сценарий не прогнозирует спрос: цена и объёмы считаются независимыми. Исключение
+              товаров не убирает постоянные расходы — они перераспределяются на оставшиеся. Смотрите
+              на прибыль до склада, а не только на прибыль после склада.
             </p>
           </div>
         </div>

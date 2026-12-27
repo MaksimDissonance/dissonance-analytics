@@ -13,7 +13,7 @@ const DRIVER_ICONS: Record<DriverKey, LucideIcon> = {
   returns: RotateCcw,
 };
 
-/** Блок «Почему так»: главный драйвер из расчёта и самые крупные статьи затрат. */
+/** Блок «Почему так»: что сильнее всего влияет на прибыль и самые крупные статьи расходов. */
 export function SkuDrivers({ sku }: { sku: Sku }) {
   const drivers = buildDrivers(sku);
 
@@ -22,13 +22,13 @@ export function SkuDrivers({ sku }: { sku: Sku }) {
       <SectionHeading
         id="drivers-title"
         eyebrow="Почему так"
-        title="Из чего складывается экономика SKU"
-        description="Главный драйвер затрат из расчёта и самые крупные статьи. Доли показаны от выручки SKU."
+        title="Из чего складывается прибыль товара"
+        description="Что сильнее всего влияет на прибыль, и самые крупные статьи расходов. Доли показаны от выручки товара."
       />
 
       {drivers.length === 0 ? (
         <div className="card mt-5 p-6 text-sm leading-relaxed text-muted">
-          В расчёте нет данных о драйверах затрат по этому SKU — проверьте основание расчёта ниже.
+          В расчёте нет данных о расходах по этому товару — проверьте, что повлияло на расчёт, ниже.
         </div>
       ) : (
         <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -62,7 +62,7 @@ export function SkuDrivers({ sku }: { sku: Sku }) {
                   >
                     <Icon size={19} />
                   </span>
-                  {driver.isTop && <span className="badge badge-accent">Главный драйвер</span>}
+                  {driver.isTop && <span className="badge badge-accent">Главная причина</span>}
                 </div>
 
                 <h3 className="mt-4 text-[1.02rem] font-extrabold leading-tight text-ink">
