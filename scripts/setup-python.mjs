@@ -66,10 +66,11 @@ function fail(message) {
 
 /**
  * Кандидаты на базовый Python в порядке приоритета:
- * явный PYTHON из окружения, затем `python`, затем `py -3` (Windows) или `python3` (POSIX).
+ * явный MARGA_PYTHON или PYTHON из окружения, затем `python`, затем `py -3` (Windows) или `python3` (POSIX).
  */
 export function candidateList(env = process.env, platform = process.platform) {
   const candidates = [];
+  if (env.MARGA_PYTHON) candidates.push({ command: env.MARGA_PYTHON, args: [] });
   if (env.PYTHON) candidates.push({ command: env.PYTHON, args: [] });
   candidates.push({ command: "python", args: [] });
   if (platform === "win32") {

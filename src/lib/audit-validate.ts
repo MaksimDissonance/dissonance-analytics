@@ -12,21 +12,65 @@ function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
+const SKU_NUMBER_KEYS = [
+  "qtySold",
+  "returnsQty",
+  "grossRevenue",
+  "discount",
+  "returnsAmount",
+  "revenue",
+  "cogs",
+  "grossProfit",
+  "grossMargin",
+  "packagingCost",
+  "assemblyCost",
+  "deliveryCost",
+  "commission",
+  "returnsCost",
+  "variableCosts",
+  "contributionProfit",
+  "contributionMargin",
+  "storageCost",
+  "fixedLaborCost",
+  "allocatedIndirect",
+  "fullProfit",
+  "fullMargin",
+  "unitPrice",
+  "unitFullCost",
+  "breakevenPrice",
+  "revenueShare",
+  "profitShare",
+  "areaDays",
+  "minutes",
+  "returnRate",
+  "actionEffect",
+  "priceLiftToBreakeven",
+] as const;
+
 function isSku(value: unknown): boolean {
   if (!isRecord(value)) return false;
+  if (!SKU_NUMBER_KEYS.every((key) => isFiniteNumber(value[key]))) return false;
+  if (!isRecord(value.topDriver)) return false;
+  const driver = value.topDriver;
+  if (
+    !isString(driver.key) ||
+    !isString(driver.label) ||
+    !isFiniteNumber(driver.amount) ||
+    !isFiniteNumber(driver.shareOfRevenue)
+  ) {
+    return false;
+  }
   return (
     isString(value.sku) &&
     isString(value.name) &&
+    isString(value.category) &&
+    isString(value.channel) &&
     isString(value.status) &&
     isString(value.statusLabel) &&
-    isFiniteNumber(value.revenue) &&
-    isFiniteNumber(value.fullProfit) &&
-    isFiniteNumber(value.fullMargin) &&
-    isFiniteNumber(value.contributionProfit) &&
-    isFiniteNumber(value.revenueShare) &&
-    isFiniteNumber(value.grossMargin) &&
-    isFiniteNumber(value.contributionMargin) &&
-    isString(value.actionTitle)
+    isString(value.insight) &&
+    isString(value.actionTitle) &&
+    isString(value.actionDetail) &&
+    isString(value.dataQuality)
   );
 }
 
@@ -92,7 +136,14 @@ export function isAuditData(value: unknown): value is AuditData {
   if (!Array.isArray(actions) || !actions.every(isRecord)) return false;
   if (!Array.isArray(skus) || !skus.every(isSku)) return false;
 
-  if (!isRecord(quality) || !isFiniteNumber(quality.score)) return false;
+  if (
+    !isRecord(quality) ||
+    !isFiniteNumber(quality.score) ||
+    !isString(quality.status) ||
+    !["high", "medium", "low"].includes(quality.status)
+  ) {
+    return false;
+  }
   if (!Array.isArray(quality.coverage) || !quality.coverage.every(isCoverageItem)) return false;
   if (!Array.isArray(quality.issues) || !quality.issues.every(isIssue)) return false;
   if (!Array.isArray(quality.assumptions) || !quality.assumptions.every(isRecord)) return false;

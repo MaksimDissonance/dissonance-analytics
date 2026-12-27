@@ -48,6 +48,20 @@ describe("isAuditData", () => {
     skuWithoutCode.skus = [{ name: "Без кода" }];
     expect(isAuditData(skuWithoutCode)).toBe(false);
 
+    const skuWithoutDriver = demoRecord();
+    const skuList = skuWithoutDriver.skus as Array<Record<string, unknown>>;
+    delete skuList[0].topDriver;
+    expect(isAuditData(skuWithoutDriver)).toBe(false);
+
+    const skuWithBrokenNumber = demoRecord();
+    const brokenSkuList = skuWithBrokenNumber.skus as Array<Record<string, unknown>>;
+    brokenSkuList[0].deliveryCost = "много";
+    expect(isAuditData(skuWithBrokenNumber)).toBe(false);
+
+    const invalidQualityStatus = demoRecord();
+    (invalidQualityStatus.quality as Record<string, unknown>).status = "unknown";
+    expect(isAuditData(invalidQualityStatus)).toBe(false);
+
     const badSummary = demoRecord();
     badSummary.summary = { revenue: "много" };
     expect(isAuditData(badSummary)).toBe(false);

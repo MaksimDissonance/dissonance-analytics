@@ -221,8 +221,8 @@ INSTRUCTION_LINES: tuple[tuple[str, str], ...] = (
     ),
     (
         "text",
-        "Строки с пустым sku пропускаются — так можно оставлять примечания и пустые строки. Все колонки обязательны, "
-        "числовые ячейки не должны быть пустыми или содержать NaN.",
+        "Полностью пустые строки пропускаются. Если в строке есть другие данные, а sku пуст — это ошибка. "
+        "Все колонки обязательны, числовые ячейки не должны быть пустыми или содержать NaN.",
     ),
     ("heading", "Правила и определения"),
     ("bullet", "Выручка нетто: revenue = gross_revenue − discount − returns_amount. Все суммы — без НДС, в рублях."),
@@ -235,7 +235,7 @@ INSTRUCTION_LINES: tuple[tuple[str, str], ...] = (
     ("bullet", "data_quality: «факт» или «оценка»."),
     (
         "bullet",
-        "Склад: area_days = storage_m2 × days_in_stock. Если storage_m2 ≤ 0 (или пусто), используется прокси по объёму: "
+        "Склад: area_days = storage_m2 × days_in_stock. Если storage_m2 = 0, используется прокси по объёму: "
         "area_days = volume_l × avg_stock_qty × days_in_stock / 1000, а SKU автоматически помечается как «оценка».",
     ),
     ("bullet", "Сборка: assemblyCost = pick_pack_min × minute_cost; минуты указываются на весь объём продаж SKU."),

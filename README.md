@@ -211,7 +211,7 @@ marga/
 ```bash
 npm run typecheck    # next typegen + проверка типов TypeScript
 npm run lint         # ESLint (Next.js + TypeScript)
-npm run test         # Vitest: юнит-тесты логики интерфейса (80 тестов)
+npm run test         # Vitest: юнит-тесты логики интерфейса (81 тест)
 npm run test:engine  # pytest: тесты Python-движка (100 тестов, через .venv)
 npm run build        # production-сборка Next.js
 ```

@@ -92,19 +92,26 @@ export function computeScenario(skus: Sku[], input: ScenarioInput): ScenarioResu
   let baseProfitRaw = 0;
   let baseContributionRaw = 0;
   let baseRevenueRaw = 0;
+  let totalStorageRaw = 0;
+  let totalFixedRaw = 0;
+  let remainingRevenueRaw = 0;
+  let remainingStorageRaw = 0;
+  let remainingFixedRaw = 0;
   let priceRaw = 0;
   let cogsRaw = 0;
   let deliveryRaw = 0;
   let excludedContributionRaw = 0;
   let scenarioRevenueRaw = 0;
   let negativeBefore = 0;
-  let negativeAfter = 0;
   let excludedCount = 0;
+  const remaining: Array<{ sku: Sku; leverDelta: number }> = [];
 
   for (const sku of skus) {
     baseProfitRaw += sku.fullProfit;
     baseContributionRaw += sku.contributionProfit;
     baseRevenueRaw += sku.revenue;
+    totalStorageRaw += sku.storageCost;
+    totalFixedRaw += sku.fixedLaborCost;
     if (sku.fullProfit < 0) negativeBefore += 1;
 
     if (excludedKeys.has(sku.sku)) {
@@ -121,8 +128,24 @@ export function computeScenario(skus: Sku[], input: ScenarioInput): ScenarioResu
     cogsRaw += cogsDelta;
     deliveryRaw += deliveryDelta;
     scenarioRevenueRaw += sku.revenue * (1 + pricePct);
+    remainingRevenueRaw += sku.revenue;
+    remainingStorageRaw += sku.storageCost;
+    remainingFixedRaw += sku.fixedLaborCost;
+    remaining.push({ sku, leverDelta: priceDelta + cogsDelta + deliveryDelta });
+  }
 
-    if (sku.fullProfit + priceDelta + cogsDelta + deliveryDelta < 0) negativeAfter += 1;
+  // Постоянные пулы после исключения SKU не исчезают: они перераспределяются
+  // на оставшиеся SKU пропорционально их прежним долям (если доля нулевая —
+  // по выручке, в крайнем случае поровну). Иначе счётчик убыточных SKU врёт.
+  let negativeAfter = 0;
+  for (const { sku, leverDelta } of remaining) {
+    const fallbackShare = remainingRevenueRaw > 0 ? sku.revenue / remainingRevenueRaw : 1 / remaining.length;
+    const storageShare = remainingStorageRaw > 0 ? sku.storageCost / remainingStorageRaw : fallbackShare;
+    const fixedShare = remainingFixedRaw > 0 ? sku.fixedLaborCost / remainingFixedRaw : fallbackShare;
+    const newStorage = totalStorageRaw * storageShare;
+    const newFixed = totalFixedRaw * fixedShare;
+    const reallocationDelta = sku.storageCost + sku.fixedLaborCost - (newStorage + newFixed);
+    if (sku.fullProfit + leverDelta + reallocationDelta < 0) negativeAfter += 1;
   }
 
   const excludeRaw = excludedContributionRaw === 0 ? 0 : -excludedContributionRaw;

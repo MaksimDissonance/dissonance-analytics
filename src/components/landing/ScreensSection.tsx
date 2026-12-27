@@ -35,7 +35,7 @@ const SCREENS: readonly ScreenCard[] = [
     text: "Все SKU с поиском, фильтрами и сортировкой по полной прибыли. Видно, кто кормит, а кто кормится.",
     linkLabel: "К товарам",
     icon: Package,
-    href: "/app",
+    href: "/app/products",
   },
   {
     key: "scenarios",
@@ -43,7 +43,7 @@ const SCREENS: readonly ScreenCard[] = [
     text: "Цена, закупка, доставка и вывод SKU. Эффект на прибыль — сразу, при допущении о неизменном спросе.",
     linkLabel: "Попробовать сценарий",
     icon: SlidersHorizontal,
-    href: "/app",
+    href: "/app/scenarios",
   },
   {
     key: "report",
@@ -51,7 +51,7 @@ const SCREENS: readonly ScreenCard[] = [
     text: "Готовый отчёт для собственника: резюме, мост прибыли, проблемные SKU, план действий и методика. Печать в PDF.",
     linkLabel: "Посмотреть отчёт",
     icon: FileText,
-    href: "/app",
+    href: "/app/report",
   },
 ];
 

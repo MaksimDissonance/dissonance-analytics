@@ -63,6 +63,8 @@ const STAR = makeSku({
   cogs: 600_000,
   deliveryCost: 50_000,
   contributionProfit: 150_000,
+  storageCost: 30_000,
+  fixedLaborCost: 20_000,
   allocatedIndirect: 50_000,
   fullProfit: 100_000,
 });
@@ -76,6 +78,8 @@ const BALLAST = makeSku({
   cogs: 450_000,
   deliveryCost: 30_000,
   contributionProfit: -40_000,
+  storageCost: 18_000,
+  fixedLaborCost: 12_000,
   allocatedIndirect: 30_000,
   fullProfit: -70_000,
 });
@@ -231,6 +235,46 @@ describe("computeScenario", () => {
     expect(result.negativeBefore).toBe(1);
   });
 
+  it("reallocates fixed pools on exclusion when counting negative SKU", () => {
+    // A (risk): вклад 40 000 ₽, распределено 100 000 ₽ (80/20), полная −60 000 ₽.
+    // B (stable): вклад 80 000 ₽, распределено 30 000 ₽ (20/10), полная +50 000 ₽.
+    // После вывода A пул 130 000 ₽ остаётся и целиком ложится на B: 80 000 − 130 000 = −50 000 ₽.
+    const risk = makeSku({
+      sku: "T-RISK",
+      status: "risk",
+      statusLabel: "Съедает прибыль",
+      revenue: 500_000,
+      contributionProfit: 40_000,
+      storageCost: 80_000,
+      fixedLaborCost: 20_000,
+      allocatedIndirect: 100_000,
+      fullProfit: -60_000,
+    });
+    const stable = makeSku({
+      sku: "T-STABLE",
+      status: "stable",
+      statusLabel: "Стабильный",
+      revenue: 400_000,
+      contributionProfit: 80_000,
+      storageCost: 20_000,
+      fixedLaborCost: 10_000,
+      allocatedIndirect: 30_000,
+      fullProfit: 50_000,
+    });
+
+    const base = computeScenario([risk, stable], NONE);
+    expect(base.negativeBefore).toBe(1);
+    expect(base.negativeAfter).toBe(1);
+
+    const withoutRisk = computeScenario([risk, stable], input({ excluded: ["T-RISK"] }));
+    expect(withoutRisk.scenarioProfit).toBe(-50_000);
+    expect(withoutRisk.negativeAfter).toBe(1);
+
+    const withoutStable = computeScenario([risk, stable], input({ excluded: ["T-STABLE"] }));
+    expect(withoutStable.scenarioProfit).toBe(-90_000);
+    expect(withoutStable.negativeAfter).toBe(1);
+  });
+
   it("combines price, cogs, delivery and exclusion correctly", () => {
     const result = computeScenario(
       [STAR, BALLAST],
@@ -358,6 +402,8 @@ describe("computeScenario", () => {
       cogs: 10_353_086,
       deliveryCost: 395_000,
       contributionProfit: 4_423_904,
+      storageCost: 180_000,
+      fixedLaborCost: 109_580,
       allocatedIndirect: 289_580,
       fullProfit: 4_134_324,
     });
@@ -368,6 +414,8 @@ describe("computeScenario", () => {
       cogs: 2_039_945,
       deliveryCost: 168_000,
       contributionProfit: -126_021,
+      storageCost: 50_000,
+      fixedLaborCost: 27_507,
       allocatedIndirect: 77_507,
       fullProfit: -203_528,
     });
